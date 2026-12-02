@@ -4,38 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f7f8">
-<title>مذكراتي — منصة الأساتذة</title>
+<title>مذكراتي — بوابة الأستاذ</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <style>
 :root{
   color-scheme:light;
-  --bg:#f5f7f8;
+  --bg:#f4f6f8;
   --surface:#fff;
   --surface-2:#f8fafb;
   --text:#182327;
-  --muted:#6d7b82;
-  --line:#e3e9eb;
+  --muted:#68767d;
+  --line:#e2e8eb;
   --accent:#0e6570;
   --accent-soft:#e8f3f4;
   --danger:#b84040;
   --ok:#1f7a4d;
-  --shadow:0 8px 28px rgba(18,43,48,.07);
-  --radius:14px;
+  --shadow:0 8px 26px rgba(18,43,48,.07);
+  --radius:12px;
 }
 html[data-theme="dark"]{
   color-scheme:dark;
   --bg:#11191c;
-  --surface:#192326;
-  --surface-2:#202d31;
+  --surface:#182225;
+  --surface-2:#202c30;
   --text:#edf3f4;
-  --muted:#a3b0b4;
-  --line:#304045;
+  --muted:#9aa8ad;
+  --line:#2e3d42;
   --accent:#6bc1c9;
-  --accent-soft:#20383c;
+  --accent-soft:#1f363a;
   --danger:#ff7777;
   --ok:#6ad19b;
-  --shadow:0 8px 28px rgba(0,0,0,.25);
+  --shadow:0 8px 26px rgba(0,0,0,.25);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -52,17 +53,21 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
   background:radial-gradient(circle at top right,var(--accent-soft),transparent 45%),var(--bg)
 }
 .auth-card{
-  width:100%;max-width:440px;background:var(--surface);
-  border:1px solid var(--line);border-radius:18px;padding:26px;
+  width:100%;max-width:450px;background:var(--surface);
+  border:1px solid var(--line);border-radius:16px;padding:26px;
   box-shadow:var(--shadow)
 }
 .auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.auth-brand .brand-mark{width:44px;height:44px;font-size:21px;border-radius:13px}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;background:var(--accent);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none
+}
+.auth-brand .brand-mark{width:44px;height:44px;font-size:21px;border-radius:12px}
 .auth-brand h1{margin:0;font-size:20px}
 .auth-brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
 .auth-tabs{
   display:grid;grid-template-columns:1fr 1fr;gap:6px;
-  background:var(--surface-2);padding:4px;border-radius:11px;margin-bottom:16px
+  background:var(--surface-2);padding:4px;border-radius:10px;margin-bottom:16px
 }
 .auth-tabs button{
   border:0;background:transparent;padding:9px;border-radius:8px;
@@ -72,231 +77,200 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.55;cur
   background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.06)
 }
 .auth-form{display:flex;flex-direction:column;gap:11px}
-.auth-form .field input,.auth-form .field select{
-  width:100%;border:1px solid var(--line);border-radius:9px;
-  padding:10px 11px;background:var(--surface-2)
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:11px;font-weight:700;color:var(--muted)}
+.field input,.field select,.field textarea{
+  min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;
+  padding:9px 10px;background:var(--surface);font-size:13px
 }
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.auth-form .field input,.auth-form .field select{background:var(--surface-2)}
 .auth-msg{
-  font-size:12px;padding:9px 11px;border-radius:9px;
+  font-size:12px;padding:9px 11px;border-radius:9px;margin-bottom:10px;
   background:var(--accent-soft);color:var(--accent);line-height:1.6
 }
 .auth-msg.error{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
-.auth-footer{
-  margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
-  display:flex;flex-direction:column;gap:8px
-}
-.link-btn{
-  border:0;background:transparent;color:var(--accent);font-size:12px;
-  font-weight:700;padding:4px;text-align:center
-}
-.link-btn:hover{text-decoration:underline}
 
 /* الشريط العلوي */
 .topbar{
-  position:sticky;top:0;z-index:20;min-height:64px;
-  display:flex;align-items:center;gap:12px;padding:10px 18px;
+  position:sticky;top:0;z-index:20;min-height:58px;
+  display:flex;align-items:center;gap:12px;padding:8px 16px;
   background:var(--surface);border-bottom:1px solid var(--line)
 }
 .brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
-.brand-mark{
-  width:36px;height:36px;border-radius:11px;background:var(--accent);
-  color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none
-}
-.brand-name{font-size:17px;font-weight:800;letter-spacing:-.3px}
-.brand-sub{font-size:11px;color:var(--muted);display:block;margin-top:1px}
+.brand-name{font-size:16px;font-weight:800}
+.brand-sub{font-size:11px;color:var(--muted);display:block}
 .top-spacer{flex:1}
-.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .save-status{font-size:12px;color:var(--muted);white-space:nowrap}
 .save-status[data-state="error"]{color:var(--danger)}
 .save-status[data-state="saving"]{color:var(--accent)}
 .save-status[data-state="ok"]{color:var(--ok)}
 .user-pill{
-  display:inline-flex;align-items:center;gap:7px;padding:5px 10px;
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;
   border-radius:20px;background:var(--surface-2);border:1px solid var(--line);
-  font-size:12px;max-width:210px
+  font-size:12px;max-width:240px
 }
 .user-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
 .icon-btn,.btn{
   border:1px solid var(--line);background:var(--surface);
-  border-radius:9px;padding:8px 12px;font-weight:650;
+  border-radius:8px;padding:7px 11px;font-weight:650;font-size:13px;
   transition:background .15s,border-color .15s
 }
-.icon-btn{width:38px;height:38px;padding:0;display:grid;place-items:center}
+.icon-btn{width:35px;height:35px;padding:0;display:grid;place-items:center}
 .btn:hover,.icon-btn:hover{background:var(--surface-2);border-color:#b7c7cb}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.primary:hover{filter:brightness(1.07)}
-.btn.ai-btn{
-  background:linear-gradient(135deg,#0e6570,#2b59c3);
-  border-color:transparent;color:#fff
-}
-.btn.ai-btn:hover{filter:brightness(1.08)}
 .btn.danger{color:var(--danger)}
-.btn.small{font-size:12px;padding:6px 9px}
-.edit-toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;font-weight:650}
+.btn.small{font-size:12px;padding:5px 9px}
+.edit-toggle{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none;font-size:13px;font-weight:650}
 .edit-toggle input{position:absolute;opacity:0;width:1px;height:1px}
 .toggle-ui{
-  width:38px;height:22px;border-radius:20px;background:#c5ced1;
+  width:36px;height:20px;border-radius:20px;background:#c5ced1;
   position:relative;transition:background .18s
 }
 .toggle-ui:after{
-  content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;
+  content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;
   border-radius:50%;background:#fff;transition:transform .18s
 }
 .edit-toggle input:checked+.toggle-ui{background:var(--accent)}
 .edit-toggle input:checked+.toggle-ui:after{transform:translateX(-16px)}
 .back-btn{display:none}
 
-/* التخطيط الرئيسي */
+/* التخطيط */
 .layout{
-  display:grid;grid-template-columns:310px minmax(0,1fr);
-  min-height:calc(100vh - 64px)
+  display:grid;grid-template-columns:280px minmax(0,1fr);
+  min-height:calc(100vh - 58px)
 }
 .sidebar{
   min-width:0;background:var(--surface);
-  border-inline-end:1px solid var(--line);padding:16px;
-  display:flex;flex-direction:column;gap:12px;
-  max-height:calc(100vh - 64px);position:sticky;top:64px;overflow:auto
+  border-inline-end:1px solid var(--line);padding:14px;
+  display:flex;flex-direction:column;gap:10px;
+  max-height:calc(100vh - 58px);position:sticky;top:58px;overflow:auto
 }
 .side-heading{display:flex;align-items:center;justify-content:space-between}
-.side-heading h2{font-size:16px;margin:0}
-.counter{font-size:12px;color:var(--muted)}
+.side-heading h2{font-size:15px;margin:0}
+.counter{font-size:11px;color:var(--muted)}
 .search-wrap input{
-  width:100%;border:1px solid var(--line);border-radius:10px;
-  padding:10px 12px;background:var(--surface-2)
+  width:100%;border:1px solid var(--line);border-radius:9px;
+  padding:8px 10px;background:var(--surface-2);font-size:13px
 }
-.filter-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.filter-tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
 .filter-tab{
-  border:1px solid transparent;border-radius:9px;background:transparent;
-  padding:8px 9px;display:flex;justify-content:space-between;align-items:center;
-  color:var(--muted);font-size:12px;text-align:right
+  border:1px solid transparent;border-radius:8px;background:transparent;
+  padding:6px 8px;display:flex;justify-content:space-between;align-items:center;
+  color:var(--muted);font-size:12px
 }
 .filter-tab:hover{background:var(--surface-2)}
 .filter-tab.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
-.filter-tab small{font-size:11px;opacity:.8}
-.library-selects{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.library-selects{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .library-selects select{
-  min-width:0;width:100%;border:1px solid var(--line);border-radius:9px;
-  padding:8px 7px;background:var(--surface);font-size:12px
+  min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;
+  padding:7px 6px;background:var(--surface);font-size:12px
 }
-.new-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.new-actions .btn{font-size:12px;padding:9px 7px}
-.ai-side-btn{width:100%;font-size:13px;padding:10px}
-.list-heading{
-  display:flex;align-items:center;justify-content:space-between;
-  padding-top:4px;border-top:1px solid var(--line)
-}
-.list-heading strong{font-size:13px}
-.note-list{display:flex;flex-direction:column;gap:8px}
+.new-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.new-actions .btn{font-size:12px;padding:8px 6px}
+.note-list{display:flex;flex-direction:column;gap:7px;margin-top:4px}
 .note-card{
-  border:1px solid var(--line);border-radius:11px;background:var(--surface);
-  overflow:hidden;transition:border-color .15s,box-shadow .15s
+  border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  overflow:hidden;transition:border-color .15s
 }
 .note-card.current{border-color:var(--accent);box-shadow:inset -3px 0 0 var(--accent)}
 .note-card:hover{border-color:#a9c4c8}
 .note-open{
-  width:100%;border:0;background:transparent;padding:10px 11px 7px;
-  text-align:right;display:flex;flex-direction:column;gap:4px
+  width:100%;border:0;background:transparent;padding:9px 10px 6px;
+  text-align:right;display:flex;flex-direction:column;gap:3px
 }
 .note-title{font-size:13px;font-weight:750;overflow-wrap:anywhere}
 .note-meta{font-size:11px;color:var(--muted)}
-.note-excerpt{font-size:11px;color:var(--muted);line-height:1.5}
-.note-actions{display:flex;align-items:center;gap:5px;padding:0 9px 8px}
+.note-actions{display:flex;align-items:center;gap:4px;padding:0 8px 7px}
 .note-actions button{
   border:0;border-radius:6px;background:transparent;color:var(--muted);
-  padding:4px 7px;font-size:11px
+  padding:3px 6px;font-size:11px
 }
 .note-actions button:hover{background:var(--surface-2);color:var(--text)}
 .note-actions button.is-favorite{color:#b47b18}
 .library-empty{padding:24px 8px;text-align:center;color:var(--muted);font-size:13px}
-.side-footer{
-  display:flex;gap:7px;margin-top:auto;padding-top:12px;
-  border-top:1px solid var(--line)
-}
-.side-footer .btn{flex:1;font-size:11px;padding:8px 6px}
 
-.main{min-width:0;padding:22px}
+/* مساحة العمل المركزة على المذكرة */
+.main{min-width:0;padding:16px 20px}
 .empty-state{
-  max-width:460px;margin:12vh auto 0;text-align:center;
+  max-width:440px;margin:14vh auto 0;text-align:center;
   background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--radius);padding:38px 24px
+  border-radius:var(--radius);padding:34px 22px
 }
-.empty-icon{
-  width:52px;height:52px;margin:0 auto 14px;border-radius:16px;
-  display:grid;place-items:center;background:var(--accent-soft);
-  color:var(--accent);font-size:23px
-}
-.empty-state h2{font-size:19px;margin:0 0 8px}
+.empty-state h2{font-size:18px;margin:0 0 8px}
 .empty-state p{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 18px}
-.editor-panel{max-width:1400px;margin:0 auto}
-.doc-header{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:14px;margin-bottom:12px
-}
-.doc-header h1{font-size:17px;margin:0}
-.doc-notice{
-  font-size:12px;color:var(--muted);margin:6px 0 0;
-  padding:8px 11px;border-radius:9px;background:var(--surface-2)
-}
-.doc-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.doc-actions .btn{font-size:12px;padding:7px 10px}
-.metadata{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:9px;background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--radius);padding:13px;margin-bottom:11px
-}
-.field{display:flex;flex-direction:column;gap:5px;min-width:0}
-.field label{font-size:11px;font-weight:700;color:var(--muted)}
-.field input,.field select,.field textarea{
-  min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;
-  padding:8px 9px;background:var(--surface);font-size:13px
-}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
-.field.title-field{grid-column:span 2}
-.field.title-field input{font-size:15px;font-weight:700}
+.editor-panel{max-width:1280px;margin:0 auto}
 
-.toolbar{
-  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+.doc-top{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   background:var(--surface);border:1px solid var(--line);
-  border-radius:var(--radius);padding:9px;margin-bottom:11px
+  border-radius:var(--radius);padding:10px 12px;margin-bottom:10px
 }
-.toolbar-group{display:flex;align-items:center;gap:5px}
-.toolbar .btn{min-width:34px;padding:6px 8px}
+.doc-top .title-wrap{flex:2 1 220px}
+.doc-top .grade-wrap{flex:1 1 170px}
+.doc-top .subj-wrap{flex:1 1 130px}
+.doc-top input,.doc-top select{
+  width:100%;border:1px solid var(--line);border-radius:8px;
+  padding:7px 9px;background:var(--surface-2);font-size:13px
+}
+.doc-top .title-wrap input{font-weight:750;font-size:14px}
+.doc-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.doc-notice{
+  font-size:12px;color:var(--muted);margin:0 0 10px;
+  padding:8px 12px;border-radius:9px;background:var(--surface-2);
+  border:1px solid var(--line)
+}
+
+/* شريط التنسيق وتحرير الجدول */
+.toolbar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:8px 10px;margin-bottom:10px
+}
+.toolbar-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.toolbar .btn{padding:5px 8px;font-size:12px}
 .toolbar select{
   border:1px solid var(--line);border-radius:7px;background:var(--surface);
-  padding:6px 7px;font-size:12px
+  padding:5px 7px;font-size:12px
 }
 .toolbar input[type=color]{
-  width:31px;height:30px;padding:2px;border:1px solid var(--line);
-  border-radius:7px;background:var(--surface)
+  width:29px;height:28px;padding:2px;border:1px solid var(--line);
+  border-radius:7px;background:var(--surface);cursor:pointer
 }
-.toolbar input[type=range]{width:92px;accent-color:var(--accent)}
-.toolbar output{font-size:11px;color:var(--muted);min-width:27px}
-.sep{width:1px;height:25px;background:var(--line);margin-inline:2px}
+.toolbar input[type=range]{width:82px;accent-color:var(--accent)}
+.toolbar output{font-size:11px;color:var(--muted);min-width:22px}
+.sep{width:1px;height:22px;background:var(--line);margin-inline:2px}
 .edit-tools{display:none}
 body.editing .edit-tools{display:flex}
 
+/* ورقة المذكرة */
 .paper-frame{
-  overflow:auto;background:#e9eef0;border:1px solid var(--line);
-  border-radius:var(--radius);padding:13px
+  overflow:auto;background:#e8edf0;border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px
 }
 html[data-theme="dark"] .paper-frame{background:#101719}
 .sheet{
   --paper:#fff;--ink:#182327;--accent:#0e6570;--head:#e4f1f2;
   --s1:#fbf0da;--s2:#e6f0f8;--s3:#eee8f4;--fs:14px;
-  min-width:780px;max-width:1200px;margin:0 auto;padding:17px;
+  min-width:760px;max-width:1100px;margin:0 auto;padding:18px;
   background:var(--paper);color:var(--ink);font-size:var(--fs);
   font-family:var(--font,"Segoe UI",Tahoma,Arial,sans-serif);
-  line-height:1.75;border-radius:5px;box-shadow:var(--shadow)
+  line-height:1.72;border-radius:4px;box-shadow:var(--shadow)
 }
-body.editing .sheet{outline:2px dashed var(--accent);outline-offset:3px;cursor:text}
+body.editing .sheet{outline:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:3px;cursor:text}
 .sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
 .sheet th,.sheet td{
-  border:1px solid color-mix(in srgb,var(--accent) 35%,#cbd5d8);
-  padding:6px 8px;vertical-align:middle;overflow-wrap:anywhere
+  border:1px solid color-mix(in srgb,var(--accent) 38%,#c5d0d4);
+  padding:6px 8px;vertical-align:middle;overflow-wrap:anywhere;position:relative
+}
+body.editing .sheet td.active-cell,body.editing .sheet th.active-cell{
+  box-shadow:inset 0 0 0 2px var(--accent)
 }
 .sheet .title td{
   background:var(--accent);color:#fff;text-align:center;
-  font-size:1.35em;font-weight:750;border-color:var(--accent)
+  font-size:1.3em;font-weight:750;border-color:var(--accent)
 }
 .sheet .info td{vertical-align:top}
 .sheet .info b{color:var(--accent)}
@@ -311,8 +285,6 @@ body.editing .sheet{outline:2px dashed var(--accent);outline-offset:3px;cursor:t
 .sheet .u{text-decoration:underline;font-weight:700}
 .sheet .q{display:block}
 .sheet .q i{font-style:normal;color:var(--accent);font-weight:700}
-.sheet .kwl{width:100%;margin-top:6px}
-.sheet .kwl td{text-align:center;background:var(--head);font-weight:700}
 .sheet .mm{display:flex;flex-direction:column;align-items:center;gap:5px}
 .sheet .mm .t{font-weight:700;text-decoration:underline;color:var(--accent)}
 .sheet .box{border:2px solid var(--accent);border-radius:8px;padding:7px 10px;width:100%;background:var(--head)}
@@ -320,35 +292,29 @@ body.editing .sheet{outline:2px dashed var(--accent);outline-offset:3px;cursor:t
 .sheet .arr{color:var(--accent);font-size:1.25em}
 .sheet .row2{display:flex;gap:8px;width:100%}
 .sheet .row2 .box{flex:1}
-.sheet .mid{width:78px;text-align:center;font-size:.9em;font-weight:700;color:var(--accent)}
-.sheet .eq{font-weight:700;color:var(--accent)}
-.stats{
-  display:flex;justify-content:space-between;gap:10px;
-  padding:10px 2px;color:var(--muted);font-size:11px
-}
 
 /* النوافذ المنبثقة */
 .modal-backdrop{
-  position:fixed;inset:0;z-index:45;background:rgba(10,18,22,.56);
+  position:fixed;inset:0;z-index:45;background:rgba(10,18,22,.55);
   display:grid;place-items:center;padding:16px;overflow:auto
 }
 .modal{
-  width:100%;max-width:600px;background:var(--surface);
-  border:1px solid var(--line);border-radius:16px;padding:20px;
-  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px
+  width:100%;max-width:560px;background:var(--surface);
+  border:1px solid var(--line);border-radius:14px;padding:20px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:13px
 }
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.modal-head h2{margin:0;font-size:17px}
+.modal-head h2{margin:0;font-size:16px}
 .dropzone{
   border:2px dashed color-mix(in srgb,var(--accent) 55%,var(--line));
-  border-radius:12px;padding:18px;text-align:center;
+  border-radius:11px;padding:18px;text-align:center;
   background:var(--surface-2);cursor:pointer;transition:background .15s
 }
 .dropzone:hover,.dropzone.drag{background:var(--accent-soft)}
 .dropzone strong{display:block;font-size:13px;margin-bottom:4px}
 .dropzone small{font-size:11px;color:var(--muted)}
 .file-chip{
-  display:inline-flex;align-items:center;gap:8px;padding:6px 10px;
+  display:inline-flex;align-items:center;gap:8px;padding:5px 10px;
   border-radius:8px;background:var(--accent-soft);color:var(--accent);
   font-size:12px;font-weight:700;margin-top:8px
 }
@@ -358,7 +324,7 @@ body.editing .sheet{outline:2px dashed var(--accent);outline-offset:3px;cursor:t
 .toast{
   position:fixed;z-index:60;bottom:20px;left:20px;
   display:flex;align-items:center;gap:12px;max-width:calc(100vw - 40px);
-  padding:11px 14px;border-radius:11px;background:#203237;color:#fff;
+  padding:10px 14px;border-radius:10px;background:#203237;color:#fff;
   box-shadow:var(--shadow);font-size:13px
 }
 .toast button{
@@ -369,39 +335,31 @@ body.editing .sheet{outline:2px dashed var(--accent);outline-offset:3px;cursor:t
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;
   overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
 }
-body.compact .note-open{padding-top:7px;padding-bottom:4px}
-body.compact .note-excerpt{display:none}
 
 @media(max-width:1000px){
-  .layout{grid-template-columns:275px minmax(0,1fr)}
-  .main{padding:15px}
-  .metadata{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layout{grid-template-columns:255px minmax(0,1fr)}
+  .main{padding:12px}
 }
 @media(max-width:760px){
-  .topbar{padding:9px 12px;gap:8px}
+  .topbar{padding:8px 12px;gap:8px}
   .brand-sub,.save-status,.user-pill{display:none}
   .back-btn{display:inline-flex;align-items:center;gap:5px}
   .layout{display:block;min-height:calc(100vh - 58px)}
-  .sidebar{position:static;max-height:none;min-height:calc(100vh - 58px);border:0;padding:13px}
+  .sidebar{position:static;max-height:none;min-height:calc(100vh - 58px);border:0;padding:12px}
   .main{padding:10px}
   body.show-doc .sidebar{display:none}
   body:not(.show-doc) .main{display:none}
-  .doc-header{align-items:flex-start;flex-direction:column}
-  .doc-actions{width:100%}
-  .metadata{padding:10px;gap:7px}
-  .field.title-field{grid-column:span 2}
   .toolbar{overflow-x:auto;flex-wrap:nowrap}
   .toolbar>*{flex:none}
-  .paper-frame{padding:7px}
+  .paper-frame{padding:6px}
   .sheet{padding:10px}
-  .stats{flex-direction:column}
   .grid2{grid-template-columns:1fr}
 }
 
-/* طباعة ورقة المذكرة فقط بدون عنوان المحرر أو البيانات الجانبية */
+/* الطباعة: صفحة المذكرة فقط بدون أي عناصر خارجية */
 @media print{
   html,body{background:#fff!important;color:#000!important;height:auto!important}
-  .auth-screen,.topbar,.sidebar,.doc-header,.doc-actions,.metadata,.toolbar,.stats,.doc-notice,.toast,.modal-backdrop{
+  .auth-screen,.topbar,.sidebar,.doc-top,.toolbar,.doc-notice,.toast,.modal-backdrop{
     display:none!important
   }
   .layout{display:block!important;min-height:0!important}
@@ -415,9 +373,10 @@ body.compact .note-excerpt{display:none}
     min-width:0!important;max-width:none!important;width:100%!important;
     margin:0!important;padding:0!important;outline:none!important;
     box-shadow:none!important;border-radius:0!important;
-    font-size:calc(var(--fs) * .76);line-height:1.52;
+    font-size:calc(var(--fs) * .76);line-height:1.5;
     -webkit-print-color-adjust:exact;print-color-adjust:exact
   }
+  .sheet td.active-cell,.sheet th.active-cell{box-shadow:none!important}
   .sheet th,.sheet td{padding:3px 5px}
   .sheet tr{break-inside:avoid}
 }
@@ -427,14 +386,14 @@ body.compact .note-excerpt{display:none}
 
 <body>
 
-<!-- شاشة تسجيل الدخول والتسجيل -->
+<!-- شاشة تسجيل الدخول وإنشاء الحساب -->
 <section class="auth-screen" id="authScreen">
   <div class="auth-card">
     <div class="auth-brand">
       <span class="brand-mark" aria-hidden="true">م</span>
       <div>
         <h1>مذكراتي</h1>
-        <p>منصة الأساتذة لتحضير الدروس بالذكاء الاصطناعي</p>
+        <p>منصة إعداد وتنسيق المذكرات البيداغوجية</p>
       </div>
     </div>
 
@@ -448,10 +407,24 @@ body.compact .note-excerpt{display:none}
     <form class="auth-form" id="authForm">
       <div class="field" id="regNameWrap" hidden>
         <label for="authName">الاسم الكامل للأستاذ</label>
-        <input id="authName" maxlength="80" placeholder="مثال: أ. محمد بن علي">
+        <input id="authName" maxlength="80" placeholder="مثال: أ. عبد الرحمن بن علي">
+      </div>
+      <div class="grid2" id="regStageWrap" hidden>
+        <div class="field">
+          <label for="authStage">الطور التعليمي</label>
+          <select id="authStage">
+            <option value="primary">التعليم الابتدائي</option>
+            <option value="middle" selected>التعليم المتوسط</option>
+            <option value="secondary">التعليم الثانوي</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="authGrade">السنة الدراسية</label>
+          <select id="authGrade"></select>
+        </div>
       </div>
       <div class="field" id="regSubjectWrap" hidden>
-        <label for="authSubject">المادة الافتراضية</label>
+        <label for="authSubject">المادة</label>
         <input id="authSubject" list="subjectList" maxlength="60" placeholder="مثال: اللغة العربية">
       </div>
       <div class="field">
@@ -462,57 +435,54 @@ body.compact .note-excerpt{display:none}
         <label for="authPass">كلمة المرور</label>
         <input id="authPass" type="password" required minlength="6" autocomplete="current-password" placeholder="6 أحرف على الأقل">
       </div>
-      <button class="btn primary" id="authSubmitBtn" type="submit">دخول</button>
+      <button class="btn primary" id="authSubmitBtn" type="submit">تسجيل الدخول</button>
     </form>
-
-    <div class="auth-footer">
-      <button class="link-btn" id="openDbConfigBtn" type="button">⚙ إعداد ربط قاعدة البيانات (Supabase)</button>
-      <button class="link-btn" id="guestModeBtn" type="button">الدخول التجريبي المحلي (بدون قاعدة بيانات)</button>
-    </div>
   </div>
 </section>
 
-<!-- واجهة التطبيق الرئيسية -->
+<!-- واجهة العمل الرئيسية -->
 <div id="appShell" hidden>
   <header class="topbar">
-    <button class="btn back-btn" id="backBtn" type="button" aria-label="العودة إلى المكتبة">‹ المكتبة</button>
-    <a class="brand" href="#" aria-label="مذكراتي">
+    <button class="btn back-btn" id="backBtn" type="button">‹ المذكرات</button>
+    <a class="brand" href="#">
       <span class="brand-mark" aria-hidden="true">م</span>
-      <span><span class="brand-name">مذكراتي</span><small class="brand-sub">حساب الأستاذ</small></span>
+      <span><span class="brand-name">مذكراتي</span><small class="brand-sub" id="stageSubtitle">إعداد الدروس</small></span>
     </a>
     <span class="top-spacer"></span>
     <div class="top-actions">
       <span class="save-status" id="saveStatus" aria-live="polite">جاهز</span>
-      <div class="user-pill" id="userPill" title="حساب الأستاذ">
+      <div class="user-pill">
         <span>👤</span>
         <span id="userDisplay">أستاذ</span>
       </div>
-      <button class="btn small ai-btn" id="topAiBtn" type="button" title="رفع درس وتنظيمه بالذكاء الاصطناعي">✨ رفع درس (AI)</button>
-      <button class="icon-btn" id="darkBtn" type="button" aria-label="تبديل الوضع الداكن" title="تبديل الوضع الداكن">◐</button>
-      <label class="edit-toggle" title="السماح بتعديل محتوى الورقة">
-        <input id="editMode" type="checkbox">
+      <button class="icon-btn" id="darkBtn" type="button" aria-label="الوضع الداكن" title="تبديل الوضع الداكن">◐</button>
+      <label class="edit-toggle" title="تفعيل أو إيقاف التحرير">
+        <input id="editMode" type="checkbox" checked>
         <span class="toggle-ui" aria-hidden="true"></span>
         <span>تحرير</span>
       </label>
-      <button class="btn small" id="logoutBtn" type="button" title="تسجيل الخروج">خروج</button>
+      <button class="btn small" id="logoutBtn" type="button">خروج</button>
     </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar" aria-label="مكتبة المذكرات">
       <div class="side-heading">
-        <h2>المكتبة</h2>
-        <span class="counter" id="noteCount">0 مذكرة</span>
+        <h2>مذكراتي</h2>
+        <span class="counter" id="noteCount">0</span>
       </div>
 
-      <button class="btn ai-btn ai-side-btn" id="sideAiBtn" type="button">✨ رفع درس وتنظيمه بالذكاء الاصطناعي</button>
+      <div class="new-actions">
+        <button class="btn primary" id="newLessonBtn" type="button">+ مذكرة جديدة</button>
+        <button class="btn" id="openImportLessonBtn" type="button">📄 تنظيم درس</button>
+      </div>
 
       <label class="search-wrap">
-        <span class="sr-only">ابحث في المذكرات</span>
-        <input id="searchInput" type="search" placeholder="ابحث في العنوان والمحتوى…" autocomplete="off">
+        <span class="sr-only">بحث</span>
+        <input id="searchInput" type="search" placeholder="ابحث في المذكرات…" autocomplete="off">
       </label>
 
-      <div class="filter-tabs" id="filterTabs" aria-label="تصفية المذكرات">
+      <div class="filter-tabs" id="filterTabs">
         <button class="filter-tab active" type="button" data-view="all"><span>المذكرات</span><small data-count></small></button>
         <button class="filter-tab" type="button" data-view="favorites"><span>المفضلة</span><small data-count></small></button>
         <button class="filter-tab" type="button" data-view="archived"><span>الأرشيف</span><small data-count></small></button>
@@ -520,313 +490,237 @@ body.compact .note-excerpt{display:none}
       </div>
 
       <div class="library-selects">
-        <label>
-          <span class="sr-only">تصفية حسب السنة</span>
-          <select id="gradeFilter" aria-label="تصفية حسب السنة">
-            <option value="">كل السنوات</option>
-          </select>
-        </label>
-        <label>
-          <span class="sr-only">ترتيب المذكرات</span>
-          <select id="sortSelect" aria-label="ترتيب المذكرات">
-            <option value="updated">الأحدث تعديلًا</option>
-            <option value="created">الأحدث إنشاءً</option>
-            <option value="title">حسب العنوان</option>
-          </select>
-        </label>
+        <select id="gradeFilter" aria-label="تصفية حسب السنة">
+          <option value="">كل السنوات</option>
+        </select>
+        <select id="sortSelect" aria-label="ترتيب">
+          <option value="updated">الأحدث تعديلًا</option>
+          <option value="created">الأحدث إنشاءً</option>
+          <option value="title">حسب العنوان</option>
+        </select>
       </div>
 
-      <div class="new-actions">
-        <button class="btn primary" id="newNoteBtn" type="button">+ مذكرة فارغة</button>
-        <button class="btn" id="newLessonBtn" type="button">+ خطة درس</button>
-      </div>
-
-      <div class="list-heading">
-        <strong>مذكراتك</strong>
-        <span class="counter" id="visibleCount"></span>
-      </div>
       <div class="note-list" id="noteList" aria-live="polite"></div>
-
-      <div class="side-footer">
-        <button class="btn" id="aiSettingsBtn" type="button">🔑 مفتاح Gemini</button>
-        <button class="btn" id="syncNowBtn" type="button">🔄 مزامنة</button>
-      </div>
     </aside>
 
     <main class="main">
       <section class="empty-state" id="emptyState" hidden>
-        <div class="empty-icon" aria-hidden="true">✎</div>
-        <h2>ابدأ مذكرة جديدة</h2>
-        <p>أنشئ خطة درس، أو ارفع ملف درس (PDF / صورة / نص) ليقوم الذكاء الاصطناعي بتنظيمه في مذكرة جاهزة للطباعة.</p>
+        <h2>لا توجد مذكرة مفتوحة</h2>
+        <p>أنشئ مذكرة جديدة أو ارفع ملف درس (PDF أو صورة أو نص) ليتم تنسيقه وتنظيمه في جدول جاهز للطباعة.</p>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-          <button class="btn ai-btn" id="emptyAiBtn" type="button">✨ تنظيم درس بالذكاء الاصطناعي</button>
-          <button class="btn primary" id="emptyNewBtn" type="button">+ خطة درس</button>
+          <button class="btn primary" id="emptyNewBtn" type="button">+ مذكرة جديدة</button>
+          <button class="btn" id="emptyConvertBtn" type="button">📄 رفع وتنظيم درس</button>
         </div>
       </section>
 
       <section class="editor-panel" id="editorPanel" hidden>
-        <div class="doc-header">
-          <div>
-            <h1>محرر المذكرة</h1>
-            <p class="doc-notice" id="docNotice" hidden></p>
-          </div>
-          <div class="doc-actions">
-            <button class="btn ai-btn" id="aiEnhanceBtn" type="button" title="إضافة تقويم أو تحسين الدرس بالذكاء الاصطناعي">✨ تحسين / تقويم (AI)</button>
-            <button class="btn" id="duplicateBtn" type="button">نسخ</button>
-            <button class="btn" id="favoriteBtn" type="button">☆ المفضلة</button>
-            <button class="btn" id="archiveBtn" type="button">أرشفة</button>
-            <button class="btn danger" id="deleteBtn" type="button">إلى المهملات</button>
-            <button class="btn" id="restoreBtn" type="button" hidden>استعادة</button>
-            <button class="btn primary" id="printBtn" type="button">طباعة / PDF</button>
-          </div>
-        </div>
+        <p class="doc-notice" id="docNotice" hidden></p>
 
-        <div class="metadata" id="metadata">
-          <div class="field title-field">
-            <label for="titleInput">عنوان المذكرة</label>
+        <!-- شريط مدمج لبيانات الفهرسة السريعة -->
+        <div class="doc-top" id="metadata">
+          <div class="title-wrap">
             <input id="titleInput" data-field="title" maxlength="120" placeholder="عنوان المذكرة">
           </div>
-          <div class="field">
-            <label for="gradeInput">السنة الدراسية</label>
-            <input id="gradeInput" data-field="grade" list="gradeList" maxlength="100" placeholder="اختر سنة أو اكتبها">
+          <div class="grade-wrap">
+            <select id="gradeInput" data-field="grade" aria-label="السنة الدراسية"></select>
           </div>
-          <div class="field">
-            <label for="subjectInput">المادة</label>
-            <input id="subjectInput" data-field="subject" list="subjectList" maxlength="80" placeholder="مثال: اللغة العربية">
+          <div class="subj-wrap">
+            <input id="subjectInput" data-field="subject" list="subjectList" maxlength="80" placeholder="المادة">
           </div>
-          <div class="field">
-            <label for="termInput">الفصل الدراسي</label>
-            <input id="termInput" data-field="term" maxlength="60" placeholder="الفصل الأول">
-          </div>
-          <div class="field">
-            <label for="unitInput">المقطع / الوحدة</label>
-            <input id="unitInput" data-field="unit" maxlength="100" placeholder="اسم المقطع أو الوحدة">
-          </div>
-          <div class="field">
-            <label for="teacherInput">الأستاذ</label>
-            <input id="teacherInput" data-field="teacher" maxlength="100" placeholder="اسم الأستاذ">
-          </div>
-          <div class="field">
-            <label for="durationInput">المدة</label>
-            <input id="durationInput" data-field="duration" maxlength="40" placeholder="مثال: 45 دقيقة">
-          </div>
-          <div class="field">
-            <label for="dateInput">تاريخ الدرس</label>
-            <input id="dateInput" data-field="lessonDate" type="date">
-          </div>
-          <div class="field">
-            <label for="tagsInput">كلمات مفتاحية</label>
-            <input id="tagsInput" data-field="tags" maxlength="160" placeholder="مثال: نحو، مراجعة">
+          <div class="doc-actions">
+            <button class="btn small" id="enrichBtn" type="button" title="إثراء أو إضافة تقويم للمذكرة">إضافة تقويم</button>
+            <button class="btn small" id="duplicateBtn" type="button">نسخ</button>
+            <button class="btn small" id="favoriteBtn" type="button">☆</button>
+            <button class="btn small" id="archiveBtn" type="button">أرشفة</button>
+            <button class="btn small danger" id="deleteBtn" type="button">حذف</button>
+            <button class="btn small" id="restoreBtn" type="button" hidden>استعادة</button>
+            <button class="btn small primary" id="printBtn" type="button">طباعة / PDF</button>
           </div>
         </div>
 
-        <div class="toolbar edit-tools" id="editTools" aria-label="أدوات تحرير محتوى الورقة">
+        <!-- شريط التنسيق وتحرير الجدول (الأعمدة والسطور) -->
+        <div class="toolbar edit-tools" id="editTools" aria-label="أدوات التحرير وتنسيق الجدول">
           <div class="toolbar-group">
-            <button class="btn small" type="button" data-cmd="bold" aria-label="عريض" title="عريض"><b>B</b></button>
-            <button class="btn small" type="button" data-cmd="italic" aria-label="مائل" title="مائل"><i>I</i></button>
-            <button class="btn small" type="button" data-cmd="underline" aria-label="تسطير" title="تسطير"><u>U</u></button>
-            <button class="btn small" type="button" data-cmd="strikeThrough" aria-label="يتوسطه خط" title="يتوسطه خط"><s>S</s></button>
-            <span class="sep"></span>
-            <button class="btn small" type="button" data-cmd="insertUnorderedList" title="قائمة نقطية">• قائمة</button>
-            <button class="btn small" type="button" data-cmd="insertOrderedList" title="قائمة مرقمة">١. قائمة</button>
-            <button class="btn small" type="button" data-cmd="justifyCenter" title="توسيط">توسيط</button>
-            <button class="btn small" type="button" data-cmd="removeFormat" title="إزالة التنسيق">مسح التنسيق</button>
-            <span class="sep"></span>
-            <button class="btn small" id="addRowBtn" type="button" title="إضافة صف جديد في الجدول">+ صف</button>
-            <button class="btn small" id="delRowBtn" type="button" title="حذف الصف المحدد من الجدول">- صف</button>
+            <button class="btn" type="button" data-cmd="bold" title="عريض"><b>B</b></button>
+            <button class="btn" type="button" data-cmd="italic" title="مائل"><i>I</i></button>
+            <button class="btn" type="button" data-cmd="underline" title="تسطير"><u>U</u></button>
+            <button class="btn" type="button" data-cmd="insertUnorderedList" title="قائمة">• قائمة</button>
+            <button class="btn" type="button" data-cmd="insertOrderedList" title="ترقيم">١. قائمة</button>
+            <button class="btn" type="button" data-align="right" title="محاذاة يمين">يمين</button>
+            <button class="btn" type="button" data-align="center" title="توسيط">وسط</button>
+            <button class="btn" type="button" data-align="left" title="محاذاة يسار">يسار</button>
+            <input id="textColor" type="color" value="#182327" title="لون النص">
+            <input id="cellBgColor" type="color" value="#ffffff" title="تظليل الخلية المحددة">
           </div>
+
           <span class="sep"></span>
-          <label class="toolbar-group" title="لون النص">
-            <input id="textColor" type="color" value="#12343b" aria-label="لون النص المحدد">
-          </label>
-          <label class="toolbar-group">الخط
-            <select id="fontSelect" aria-label="خط الورقة"></select>
-          </label>
-          <label class="toolbar-group">الحجم
-            <input id="fontSize" type="range" min="10" max="22" value="14" aria-label="حجم خط الورقة">
+
+          <div class="toolbar-group" title="تعديل السطور والأعمدة">
+            <button class="btn" id="addRowBelowBtn" type="button" title="إضافة سطر أسفل الخلية المحددة">+ سطر</button>
+            <button class="btn" id="addRowAboveBtn" type="button" title="إضافة سطر أعلى الخلية المحددة">↑ سطر</button>
+            <button class="btn" id="delRowBtn" type="button" title="حذف السطر المحدد">- سطر</button>
+            <button class="btn" id="addColAfterBtn" type="button" title="إضافة عمود بعد العمود المحدد">+ عمود</button>
+            <button class="btn" id="delColBtn" type="button" title="حذف العمود المحدد">- عمود</button>
+            <button class="btn" id="mergeCellBtn" type="button" title="دمج الخلية مع الخلية المجاورة">دمج</button>
+            <button class="btn" id="unmergeCellBtn" type="button" title="فك دمج الخلية">فك الدمج</button>
+            <button class="btn" id="colWiderBtn" type="button" title="توسيع العمود المحدد">عرض +</button>
+            <button class="btn" id="colNarrowerBtn" type="button" title="تضييق العمود المحدد">عرض -</button>
+          </div>
+
+          <span class="sep"></span>
+
+          <div class="toolbar-group">
+            <select id="fontSelect" aria-label="الخط"></select>
+            <input id="fontSize" type="range" min="11" max="20" value="14" title="حجم الخط">
             <output id="fontSizeValue">14</output>
-          </label>
-          <span class="sep"></span>
-          <label class="toolbar-group">القالب
-            <select id="themeSelect" aria-label="ألوان الورقة"></select>
-          </label>
-          <label class="toolbar-group" title="اللون الرئيسي">
-            <input id="accentColor" type="color" value="#0e6570" aria-label="اللون الرئيسي للورقة">
-          </label>
-          <label class="toolbar-group" title="لون الورقة">
-            <input id="paperColor" type="color" value="#ffffff" aria-label="لون خلفية الورقة">
-          </label>
-          <label class="toolbar-group">الطباعة
-            <select id="orientationSelect" aria-label="اتجاه الورقة عند الطباعة">
+            <select id="themeSelect" aria-label="لون القالب"></select>
+            <input id="accentColor" type="color" value="#0e6570" title="اللون الرئيسي للجدول">
+            <select id="orientationSelect" aria-label="اتجاه الورقة">
               <option value="portrait">عمودي</option>
               <option value="landscape">أفقي</option>
             </select>
-          </label>
-          <button class="btn small" id="compactBtn" type="button" aria-pressed="false">عرض مضغوط</button>
+          </div>
         </div>
 
         <div class="paper-frame">
-          <div class="sheet" id="sheet" role="textbox" aria-multiline="true" aria-label="محتوى المذكرة"></div>
-        </div>
-
-        <div class="stats">
-          <span id="wordCount">0 كلمة · 0 حرف</span>
-          <span id="storageHint">يُحفظ التعديل تلقائيًا في حسابك</span>
+          <div class="sheet" id="sheet" role="textbox" aria-multiline="true" aria-label="ورقة المذكرة"></div>
         </div>
       </section>
     </main>
   </div>
 </div>
 
-<!-- نافذة الذكاء الاصطناعي (Google Gemini) -->
-<div class="modal-backdrop" id="aiModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+<!-- نافذة رفع الدرس وتنظيمه -->
+<div class="modal-backdrop" id="lessonModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lessonModalTitle">
     <div class="modal-head">
-      <h2 id="aiModalTitle">✨ تحويل وتنظيم الدرس (Google Gemini AI)</h2>
-      <button class="icon-btn" type="button" data-close-modal="aiModal" aria-label="إغلاق">✕</button>
+      <h2 id="lessonModalTitle">تنظيم درس داخل مذكرة</h2>
+      <button class="icon-btn" type="button" data-close-modal="lessonModal" aria-label="إغلاق">✕</button>
     </div>
 
-    <div class="dropzone" id="aiDropzone" tabindex="0">
-      <strong>اضغط لرفع ملف درس أو اسحبه هنا</strong>
-      <small>يدعم: PDF، صور كتاب أو تحضير (PNG / JPG)، أو ملفات نصية (TXT / MD)</small>
-      <div id="aiFilePreview" hidden></div>
-      <input id="aiFileInput" type="file" accept=".txt,.md,.csv,.pdf,image/png,image/jpeg,image/webp" hidden>
+    <div class="dropzone" id="lessonDropzone" tabindex="0">
+      <strong>اضغط لرفع ملف الدرس أو اسحبه هنا</strong>
+      <small>يدعم: PDF، صور الكتاب أو التحضير (PNG / JPG)، أو ملفات نصية (TXT)</small>
+      <div id="lessonFilePreview" hidden></div>
+      <input id="lessonFileInput" type="file" accept=".txt,.md,.csv,.pdf,image/png,image/jpeg,image/webp" hidden>
     </div>
 
     <div class="field">
-      <label for="aiPromptInput">أو اكتب نص الدرس / التعليمات</label>
-      <textarea id="aiPromptInput" rows="4" placeholder="مثال: نظّم هذا الدرس في مذكرة متكاملة، أو: أنشئ مذكرة درس حول المبتدأ والخبر للسنة الأولى متوسط..."></textarea>
+      <label for="lessonPromptInput">نص الدرس أو التوجيهات الإضافية</label>
+      <textarea id="lessonPromptInput" rows="4" placeholder="يمكنك لصق نص الدرس هنا أو كتابة عنوانه والمطلوب بدقة..."></textarea>
     </div>
 
     <div class="grid2">
       <div class="field">
-        <label for="aiActionSelect">نوع المعالجة</label>
-        <select id="aiActionSelect">
-          <option value="lesson">خطة درس رسمية منظمة</option>
-          <option value="summary">بطاقة تلخيص وخريطة ذهنية</option>
-          <option value="quiz">توليد أنشطة وتقويمات للدرس الحالي</option>
+        <label for="lessonActionSelect">نوع الإعداد</label>
+        <select id="lessonActionSelect">
+          <option value="lesson">مذكرة درس متكاملة</option>
+          <option value="summary">بطاقة تلخيص وخريطة مفاهيم</option>
+          <option value="quiz">استخراج تمارين وتقويمات</option>
         </select>
       </div>
       <div class="field">
-        <label for="aiTargetSelect">النتيجة</label>
-        <select id="aiTargetSelect">
+        <label for="lessonTargetSelect">موضع الإدراج</label>
+        <select id="lessonTargetSelect">
           <option value="new">إنشاء مذكرة جديدة</option>
-          <option value="append">إدراج داخل المذكرة المفتوحة</option>
+          <option value="append">إدراج في المذكرة المفتوحة</option>
         </select>
       </div>
     </div>
 
     <div class="grid2">
       <div class="field">
-        <label for="aiGradeHint">السنة الدراسية (اختياري)</label>
-        <input id="aiGradeHint" list="gradeList" placeholder="تُستنتج تلقائيًا إن تُركت فارغة">
+        <label for="lessonGradeHint">السنة الدراسية</label>
+        <select id="lessonGradeHint"></select>
       </div>
       <div class="field">
-        <label for="aiSubjectHint">المادة (اختياري)</label>
-        <input id="aiSubjectHint" list="subjectList" placeholder="تُستنتج تلقائيًا">
+        <label for="lessonSubjectHint">المادة</label>
+        <input id="lessonSubjectHint" list="subjectList" placeholder="تُستنتج تلقائيًا أو اكتبها">
       </div>
     </div>
 
-    <div id="aiKeyInlineWrap" class="field">
-      <label for="aiKeyInput">مفتاح Google AI (Gemini API Key) — يُحفظ في متصفحك فقط</label>
-      <div style="display:flex;gap:7px">
-        <input id="aiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off">
-        <select id="aiModelSelect" style="max-width:170px" aria-label="نموذج Gemini">
-          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="auth-msg error" id="aiError" hidden></div>
+    <div class="auth-msg error" id="lessonError" hidden></div>
 
     <div class="modal-actions">
-      <button class="btn" type="button" data-close-modal="aiModal">إلغاء</button>
-      <button class="btn ai-btn" id="aiRunBtn" type="button">⚡ تحليل وتنظيم الدرس</button>
-    </div>
-  </div>
-</div>
-
-<!-- نافذة إعدادات قاعدة البيانات (Supabase) -->
-<div class="modal-backdrop" id="dbModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dbModalTitle">
-    <div class="modal-head">
-      <h2 id="dbModalTitle">⚙ ربط قاعدة البيانات (Supabase)</h2>
-      <button class="icon-btn" type="button" data-close-modal="dbModal" aria-label="إغلاق">✕</button>
-    </div>
-    <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.7">
-      لعمل حسابات الأساتذة على GitHub Pages لجميع المستخدمين، يُفضّل وضع هذه القيم مباشرة داخل الكود في <code>SUPABASE_CONFIG</code>، أو إدخالها هنا للتجربة على متصفحك.
-    </p>
-    <div class="field">
-      <label for="sbUrlInput">Project URL</label>
-      <input id="sbUrlInput" placeholder="https://xxxx.supabase.co" dir="ltr">
-    </div>
-    <div class="field">
-      <label for="sbKeyInput">Anon Public Key</label>
-      <input id="sbKeyInput" placeholder="eyJhbGciOiJI..." dir="ltr">
-    </div>
-    <div class="modal-actions">
-      <button class="btn" type="button" data-close-modal="dbModal">إغلاق</button>
-      <button class="btn primary" id="saveDbConfigBtn" type="button">حفظ وتطبيق</button>
+      <button class="btn" type="button" data-close-modal="lessonModal">إلغاء</button>
+      <button class="btn primary" id="lessonRunBtn" type="button">تنظيم وإعداد المذكرة</button>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<datalist id="gradeList"></datalist>
 <datalist id="subjectList">
   <option value="اللغة العربية"></option>
   <option value="اللغة الفرنسية"></option>
   <option value="اللغة الإنجليزية"></option>
   <option value="الرياضيات"></option>
   <option value="العلوم الطبيعية"></option>
-  <option value="الفيزياء"></option>
+  <option value="العلوم الفيزيائية"></option>
   <option value="التاريخ والجغرافيا"></option>
   <option value="التربية الإسلامية"></option>
+  <option value="التربية المدنية"></option>
+  <option value="المعلوماتية"></option>
 </datalist>
 
 <script>
 "use strict";
 
-/* ============================================================
-   إعدادات قاعدة البيانات Supabase
-   ضع رابط مشروعك والمفتاح العام (Anon Key) هنا قبل الرفع على GitHub
-   ============================================================ */
+/* إعدادات الربط بقاعدة البيانات Supabase */
 const SUPABASE_CONFIG = {
   url: "https://npnqaxmujmrbbutrofmz.supabase.co",
   anonKey: "sb_publishable_UM-ei77fgl-T1wo-iE_7hQ_mhkBLPlN"
 };
 
-const $ = (selector, root=document) => root.querySelector(selector);
-const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+const MODEL_ID = "gemma-4-31b-it";
+const SETTINGS_KEY = "mdk_ui_settings_v4";
 
-const SETTINGS_KEY = "mdk_ui_settings_v3";
-const GEMINI_KEY_STORAGE = "mdk_gemini_key";
-const GEMINI_MODEL_STORAGE = "mdk_gemini_model";
-const DB_OVERRIDE_KEY = "mdk_supabase_override";
-
-const GRADES = [
-  "السنة الأولى ابتدائي","السنة الثانية ابتدائي","السنة الثالثة ابتدائي",
-  "السنة الرابعة ابتدائي","السنة الخامسة ابتدائي",
-  "السنة الأولى متوسط","السنة الثانية متوسط","السنة الثالثة متوسط","السنة الرابعة متوسط",
-  "السنة الأولى ثانوي - جذع مشترك علوم وتكنولوجيا",
-  "السنة الأولى ثانوي - جذع مشترك آداب",
-  "السنة الثانية ثانوي - علوم تجريبية","السنة الثانية ثانوي - رياضيات",
-  "السنة الثانية ثانوي - تقني رياضي","السنة الثانية ثانوي - تسيير واقتصاد",
-  "السنة الثانية ثانوي - آداب وفلسفة","السنة الثانية ثانوي - لغات أجنبية",
-  "السنة الثالثة ثانوي - علوم تجريبية","السنة الثالثة ثانوي - رياضيات",
-  "السنة الثالثة ثانوي - تقني رياضي","السنة الثالثة ثانوي - تسيير واقتصاد",
-  "السنة الثالثة ثانوي - آداب وفلسفة","السنة الثالثة ثانوي - لغات أجنبية"
-];
+const STAGES = {
+  primary: {
+    label: "التعليم الابتدائي",
+    grades: [
+      "السنة الأولى ابتدائي",
+      "السنة الثانية ابتدائي",
+      "السنة الثالثة ابتدائي",
+      "السنة الرابعة ابتدائي",
+      "السنة الخامسة ابتدائي"
+    ]
+  },
+  middle: {
+    label: "التعليم المتوسط",
+    grades: [
+      "السنة الأولى متوسط",
+      "السنة الثانية متوسط",
+      "السنة الثالثة متوسط",
+      "السنة الرابعة متوسط"
+    ]
+  },
+  secondary: {
+    label: "التعليم الثانوي",
+    grades: [
+      "السنة الأولى ثانوي - جذع مشترك علوم وتكنولوجيا",
+      "السنة الأولى ثانوي - جذع مشترك آداب",
+      "السنة الثانية ثانوي - علوم تجريبية",
+      "السنة الثانية ثانوي - رياضيات",
+      "السنة الثانية ثانوي - تقني رياضي",
+      "السنة الثانية ثانوي - تسيير واقتصاد",
+      "السنة الثانية ثانوي - آداب وفلسفة",
+      "السنة الثانية ثانوي - لغات أجنبية",
+      "السنة الثالثة ثانوي - علوم تجريبية",
+      "السنة الثالثة ثانوي - رياضيات",
+      "السنة الثالثة ثانوي - تقني رياضي",
+      "السنة الثالثة ثانوي - تسيير واقتصاد",
+      "السنة الثالثة ثانوي - آداب وفلسفة",
+      "السنة الثالثة ثانوي - لغات أجنبية"
+    ]
+  }
+};
 
 const FONTS = [
   ["Segoe UI, Tahoma, sans-serif","عصري"],
   ["Tahoma, Arial, sans-serif","Tahoma"],
   ["Arial, sans-serif","Arial"],
   ["Traditional Arabic, Amiri, 'Times New Roman', serif","تقليدي"],
-  ["'Times New Roman', serif","Times"],
-  ["Georgia, serif","Georgia"]
+  ["'Times New Roman', serif","Times"]
 ];
 
 const THEMES = {
@@ -838,23 +732,34 @@ const THEMES = {
   sand:{name:"رملي",accent:"#8a5a2b",head:"#f4e9d8",paper:"#fffdf8",ink:"#302519",s1:"#f8eed5",s2:"#f1e5d8",s3:"#ece5d4"}
 };
 
-const BLANK_LESSON = `
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+if(window.pdfjsLib){
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+const sbClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+
+function blankLessonTemplate(grade, subject, teacher){
+  return `
 <table>
 <colgroup>
-  <col style="width:10%"><col style="width:42%"><col style="width:12%">
-  <col style="width:13%"><col style="width:9%"><col style="width:14%">
+  <col style="width:11%"><col style="width:43%"><col style="width:12%">
+  <col style="width:12%"><col style="width:9%"><col style="width:13%">
 </colgroup>
-<tr class="title"><td colspan="6">خطة درس جديدة</td></tr>
+<tr class="title"><td colspan="6">عنوان الدرس</td></tr>
 <tr class="info">
-  <td colspan="3"><b>المادة:</b> اكتب المادة</td>
-  <td colspan="3"><b>المستوى:</b> اكتب السنة الدراسية</td>
+  <td colspan="2"><b>الأستاذ:</b> ${esc(teacher || "...")}</td>
+  <td colspan="2"><b>المستوى:</b> ${esc(grade)}</td>
+  <td colspan="2"><b>المدة:</b> ساعة واحدة</td>
 </tr>
 <tr class="info">
-  <td colspan="3"><b>المقطع / الوحدة:</b> اكتب اسم المقطع</td>
-  <td colspan="3"><b>الموضوع:</b> اكتب موضوع الدرس</td>
+  <td colspan="3"><b>الميدان / المقطع:</b> اكتب اسم المقطع</td>
+  <td colspan="3"><b>المادة:</b> ${esc(subject || "...")}</td>
 </tr>
 <tr class="info">
-  <td colspan="6"><b>الأهداف التعليمية:</b> اكتب أهداف الدرس والموارد المستهدفة.</td>
+  <td colspan="6"><b>مركبات الكفاءة والأهداف التعلمية:</b><ul><li>الهدف الأول...</li><li>الهدف الثاني...</li></ul></td>
 </tr>
 <tr class="cols">
   <th>المرحلة</th><th>سيرورة الوضعية</th><th>الاستراتيجيات</th>
@@ -862,68 +767,50 @@ const BLANK_LESSON = `
 </tr>
 <tr>
   <td class="stage s1">الانطلاق</td>
-  <td class="p">اكتب وضعية الانطلاق أو التمهيد هنا.</td>
-  <td class="c">المناقشة</td><td class="c">تشخيصي</td>
-  <td class="c">5 د</td><td class="c">فردي</td>
+  <td class="p">اكتب الوضعية المشكلة أو التمهيد هنا.</td>
+  <td class="c">العصف الذهني</td><td class="c">تشخيصي</td>
+  <td class="c">5 د</td><td class="c">جماعي</td>
 </tr>
 <tr>
   <td class="stage s2" rowspan="2">بناء التعلمات</td>
-  <td class="p">اكتب الشواهد والأسئلة والتحليل والاستنتاج.</td>
-  <td class="c">الحوار</td><td class="c" rowspan="2">تكويني</td>
-  <td class="c" rowspan="2">30 د</td><td class="c">جماعي</td>
+  <td class="p">الشواهد والأسئلة الموجهة والتحليل.</td>
+  <td class="c">المناقشة</td><td class="c" rowspan="2">تكويني</td>
+  <td class="c" rowspan="2">35 د</td><td class="c">ثنائي</td>
 </tr>
 <tr>
-  <td class="p">اكتب خلاصة الدرس أو أمثلة إضافية.</td>
-  <td class="c">التطبيق</td><td class="c">فردي</td>
+  <td class="p"><div class="mm"><div class="box def"><b>الاستنتاج / القاعدة:</b> اكتب خلاصة الدرس هنا.</div></div></td>
+  <td class="c">الاستنتاج</td><td class="c">فردي</td>
 </tr>
 <tr>
   <td class="stage s3">الختام</td>
-  <td class="p">اكتب نشاطًا ختاميًا أو واجبًا منزليًا.</td>
-  <td class="c">تطبيق</td><td class="c">تحصيلي</td>
+  <td class="p">نشاط تطبيقي أو استثمار للمكتسبات.</td>
+  <td class="c">التطبيق</td><td class="c">تحصيلي</td>
   <td class="c">10 د</td><td class="c">فردي</td>
 </tr>
 </table>`;
-
-const PLAIN_NOTE = "<h2>مذكرة جديدة</h2><p>اكتب ملاحظاتك هنا...</p>";
+}
 
 const SAFE_TAGS = new Set([
   "table","thead","tbody","tfoot","tr","th","td","colgroup","col","caption",
   "div","span","p","br","hr","b","strong","i","em","u","s","small",
   "ul","ol","li","h1","h2","h3","blockquote","font"
 ]);
-
 const SAFE_CLASSES = new Set([
   "title","info","cols","stage","s1","s2","s3","p","c","u","q","kwl",
   "mm","t","arr","row2","mid","box","def","last","eq"
 ]);
 
-function uid(){
-  return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+function uid(){ return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(v){
+  return String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 }
-function esc(value){
-  return String(value ?? "").replace(/[&<>"']/g, ch => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[ch]);
+function cleanText(v, max=160){
+  return String(v ?? "").replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max);
 }
-function cleanText(value, max=160){
-  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max);
-}
-function safeColor(value){
-  return /^#[0-9a-f]{6}$/i.test(String(value||"")) ? value : "";
-}
-function todayISO(){
-  const d=new Date();
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-}
-function safeDate(value){
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(value||"")) ? value : todayISO();
-}
-function timeValue(value, fallback=Date.now()){
-  const n=Number(value);
-  return Number.isFinite(n) && n>0 ? n : fallback;
-}
+function safeColor(v){ return /^#[0-9a-f]{6}$/i.test(String(v||"")) ? v : ""; }
+function timeValue(v, fb=Date.now()){ const n=Number(v); return Number.isFinite(n)&&n>0 ? n : fb; }
 function safeStyleText(raw){
-  const allowed=new Set(["color","background-color","font-size","font-family","text-align","width"]);
+  const allowed=new Set(["color","background-color","font-size","font-family","text-align","width","vertical-align"]);
   const out=[];
   for(const rule of String(raw||"").split(";")){
     const colon=rule.indexOf(":");
@@ -937,6 +824,7 @@ function safeStyleText(raw){
     if(prop==="font-size") ok=/^\d{1,2}(\.\d+)?(px|pt|em|rem|%)$/i.test(val);
     if(prop==="font-family") ok=/^[\w\s,'"-]+$/u.test(val);
     if(prop==="text-align") ok=/^(left|right|center|justify)$/i.test(val);
+    if(prop==="vertical-align") ok=/^(top|middle|bottom)$/i.test(val);
     if(prop==="width") ok=/^\d{1,3}(\.\d+)?(px|%|em|rem)?$/i.test(val);
     if(ok) out.push(`${prop}:${val}`);
   }
@@ -945,147 +833,72 @@ function safeStyleText(raw){
 function sanitizeHTML(input){
   const source=String(input||"").slice(0,500000);
   const parsed=new DOMParser().parseFromString(source,"text/html");
-
   function clean(node){
     if(node.nodeType===Node.TEXT_NODE) return document.createTextNode(node.nodeValue||"");
     if(node.nodeType!==Node.ELEMENT_NODE) return null;
-
     const tag=node.tagName.toLowerCase();
     if(["script","style","iframe","object","embed","svg","math","form","input"].includes(tag)) return null;
-
     if(!SAFE_TAGS.has(tag)){
       const frag=document.createDocumentFragment();
-      for(const child of [...node.childNodes]){
-        const cleaned=clean(child);
-        if(cleaned) frag.append(cleaned);
-      }
+      for(const child of [...node.childNodes]){ const c=clean(child); if(c) frag.append(c); }
       return frag;
     }
-
     const outputTag=tag==="font" ? "span" : tag;
     const out=document.createElement(outputTag);
-    const classes=(node.getAttribute("class")||"").split(/\s+/).filter(name=>SAFE_CLASSES.has(name));
+    const classes=(node.getAttribute("class")||"").split(/\s+/).filter(n=>SAFE_CLASSES.has(n));
     if(classes.length) out.className=classes.join(" ");
-
     if(tag==="td" || tag==="th"){
       for(const attr of ["colspan","rowspan"]){
-        const value=Number(node.getAttribute(attr));
-        if(Number.isInteger(value) && value>0 && value<=20) out.setAttribute(attr,String(value));
+        const v=Number(node.getAttribute(attr));
+        if(Number.isInteger(v) && v>0 && v<=20) out.setAttribute(attr,String(v));
       }
     }
     if(tag==="col"){
-      const width=safeStyleText(node.getAttribute("style"));
-      if(width) out.setAttribute("style",width);
+      const w=safeStyleText(node.getAttribute("style"));
+      if(w) out.setAttribute("style",w);
     }else{
       let style=node.getAttribute("style")||"";
       if(tag==="font"){
-        const color=node.getAttribute("color");
-        const face=node.getAttribute("face");
-        if(color) style+=`;color:${color}`;
-        if(face && /^[\w\s,'"-]+$/u.test(face)) style+=`;font-family:${face}`;
+        const c=node.getAttribute("color"), f=node.getAttribute("face");
+        if(c) style+=`;color:${c}`;
+        if(f && /^[\w\s,'"-]+$/u.test(f)) style+=`;font-family:${f}`;
       }
       const safe=safeStyleText(style);
       if(safe) out.setAttribute("style",safe);
     }
-
-    for(const child of [...node.childNodes]){
-      const cleaned=clean(child);
-      if(cleaned) out.append(cleaned);
-    }
+    for(const child of [...node.childNodes]){ const c=clean(child); if(c) out.append(c); }
     return out;
   }
-
   const container=document.createElement("div");
-  for(const child of [...parsed.body.childNodes]){
-    const cleaned=clean(child);
-    if(cleaned) container.append(cleaned);
-  }
+  for(const child of [...parsed.body.childNodes]){ const c=clean(child); if(c) container.append(c); }
   return container.innerHTML;
 }
 function textFromHTML(html){
   const parsed=new DOMParser().parseFromString(String(html||""),"text/html");
   return (parsed.body.textContent||"").replace(/\s+/g," ").trim();
 }
-function formatDate(value){
-  try{
-    return new Intl.DateTimeFormat("ar-DZ",{year:"numeric",month:"short",day:"numeric"}).format(new Date(value));
-  }catch{
-    return new Date(value).toLocaleDateString("ar");
-  }
+function formatDate(v){
+  try{ return new Intl.DateTimeFormat("ar-DZ",{year:"numeric",month:"short",day:"numeric"}).format(new Date(v)); }
+  catch{ return new Date(v).toLocaleDateString("ar"); }
 }
-function emptyStyle(){
-  return {theme:"ocean",accent:"",paper:"",font:FONTS[0][0],fs:14};
-}
-function makeDoc(title, html, overrides={}){
-  const now=Date.now();
-  return {
-    id:uid(),
-    title:cleanText(title,120) || "مذكرة بدون عنوان",
-    grade:cleanText(overrides.grade || "السنة الثانية متوسط",100),
-    subject:cleanText(overrides.subject || S.profile.subject || "اللغة العربية",80),
-    term:cleanText(overrides.term || "",60),
-    unit:cleanText(overrides.unit || "",100),
-    teacher:cleanText(overrides.teacher || S.profile.name || "",100),
-    duration:cleanText(overrides.duration || "ساعة واحدة",40),
-    lessonDate:safeDate(overrides.lessonDate),
-    tags:cleanText(overrides.tags || "",160),
-    html:sanitizeHTML(html),
-    favorite:false,archived:false,deletedAt:null,
-    created:now,updated:now,style:emptyStyle()
-  };
-}
-function normalizeDoc(raw, keepId=true){
-  if(!raw || typeof raw!=="object") return null;
-  const rawStyle=raw.style && typeof raw.style==="object" ? raw.style : {};
-  const theme=THEMES[rawStyle.theme] ? rawStyle.theme : "ocean";
-  const font=FONTS.some(item=>item[0]===rawStyle.font) ? rawStyle.font : FONTS[0][0];
-  const fs=Number(rawStyle.fs ?? 14);
-  const id=keepId && /^[\w-]{3,100}$/.test(String(raw.id||"")) ? String(raw.id) : uid();
-  return {
-    id,
-    title:cleanText(raw.title || "مذكرة بدون عنوان",120) || "مذكرة بدون عنوان",
-    grade:cleanText(raw.grade || "السنة الثانية متوسط",100),
-    subject:cleanText(raw.subject || "اللغة العربية",80),
-    term:cleanText(raw.term || "",60),
-    unit:cleanText(raw.unit || "",100),
-    teacher:cleanText(raw.teacher || "",100),
-    duration:cleanText(raw.duration || "",40),
-    lessonDate:safeDate(raw.lesson_date || raw.lessonDate),
-    tags:cleanText(raw.tags || "",160),
-    html:sanitizeHTML(raw.html || BLANK_LESSON),
-    favorite:Boolean(raw.favorite),
-    archived:Boolean(raw.archived),
-    deletedAt:raw.deleted_at ? timeValue(raw.deleted_at) : (raw.deletedAt ? timeValue(raw.deletedAt) : null),
-    created:timeValue(raw.created_at || raw.created),
-    updated:timeValue(raw.updated_at || raw.updated),
-    style:{
-      theme,
-      accent:safeColor(rawStyle.accent),
-      paper:safeColor(rawStyle.paper),
-      font,
-      fs:Number.isFinite(fs) ? Math.max(10,Math.min(22,fs)) : 14
-    }
-  };
-}
+function emptyStyle(){ return {theme:"ocean",accent:"",paper:"",font:FONTS[0][0],fs:14}; }
 
 /* ============================================================
-   حالة التطبيق والمزامنة
+   حالة التطبيق
    ============================================================ */
-let sbClient = null;
-let authTab = "login";
-let saveTimer = 0;
-let libraryTimer = 0;
-let toastTimer = 0;
-let savedRange = null;
-let aiSelectedFile = null; // { name, mimeType, base64, text }
+let authTab="login";
+let saveTimer=0, libraryTimer=0, toastTimer=0;
+let savedRange=null;
+let activeCell=null;
+let uploadedFilePayload=null; // { name, text, images: [{mimeType, base64}] }
+let cachedGoogleKey=null;
 
 const S = {
-  user: null,          // كائن مستخدم Supabase أو null في الوضع المحلي
-  guest: false,
-  profile: { name: "", subject: "اللغة العربية" },
+  user: null,
+  profile: { name: "", stage: "middle", defaultGrade: STAGES.middle.grades[0], subject: "اللغة العربية" },
   docs: [],
   current: null,
-  edit: false,
+  edit: true,
   dirtyIds: new Set(),
   settings: loadSettings(),
   filters: { view: "all", grade: "", sort: "updated" }
@@ -1094,123 +907,92 @@ const S = {
 function loadSettings(){
   try{
     const raw=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");
-    return {
-      dark:Boolean(raw.dark),
-      compact:Boolean(raw.compact),
-      orientation:raw.orientation==="landscape" ? "landscape" : "portrait"
-    };
-  }catch{
-    return {dark:false,compact:false,orientation:"portrait"};
-  }
+    return { dark:Boolean(raw.dark), orientation:raw.orientation==="landscape"?"landscape":"portrait" };
+  }catch{ return {dark:false,orientation:"portrait"}; }
 }
-function saveSettings(){
-  localStorage.setItem(SETTINGS_KEY,JSON.stringify(S.settings));
-}
+function saveSettings(){ localStorage.setItem(SETTINGS_KEY,JSON.stringify(S.settings)); }
+function allowedGrades(){ return (STAGES[S.profile.stage] || STAGES.middle).grades; }
 
-function getEffectiveDbConfig(){
-  if(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) return SUPABASE_CONFIG;
-  try{
-    const ov=JSON.parse(localStorage.getItem(DB_OVERRIDE_KEY)||"{}");
-    if(ov.url && ov.anonKey) return ov;
-  }catch{}
-  return null;
+function makeDoc(title, html, overrides={}){
+  const now=Date.now();
+  const grades=allowedGrades();
+  const g=grades.includes(overrides.grade) ? overrides.grade : (S.profile.defaultGrade || grades[0]);
+  return {
+    id:uid(),
+    title:cleanText(title,120) || "مذكرة بدون عنوان",
+    grade:g,
+    subject:cleanText(overrides.subject || S.profile.subject || "اللغة العربية",80),
+    html:sanitizeHTML(html),
+    favorite:false, archived:false, deletedAt:null,
+    created:now, updated:now, style:emptyStyle()
+  };
 }
-
-function initSupabase(){
-  const cfg=getEffectiveDbConfig();
-  if(cfg && window.supabase?.createClient){
-    sbClient=window.supabase.createClient(cfg.url,cfg.anonKey);
-    return true;
-  }
-  sbClient=null;
-  return false;
-}
-
-function cacheKey(){
-  return S.user ? `mdk_cache_${S.user.id}` : "mdk_cache_guest";
-}
-function saveLocalCache(){
-  try{
-    localStorage.setItem(cacheKey(),JSON.stringify({
-      docs:S.docs,current:S.current
-    }));
-  }catch{}
-}
-function loadLocalCache(){
-  try{
-    const data=JSON.parse(localStorage.getItem(cacheKey())||"null");
-    if(data && Array.isArray(data.docs)){
-      return {
-        docs:data.docs.map(d=>normalizeDoc(d,true)).filter(Boolean),
-        current:data.current || null
-      };
+function normalizeDoc(raw){
+  if(!raw || typeof raw!=="object") return null;
+  const rs=raw.style && typeof raw.style==="object" ? raw.style : {};
+  const theme=THEMES[rs.theme] ? rs.theme : "ocean";
+  const font=FONTS.some(i=>i[0]===rs.font) ? rs.font : FONTS[0][0];
+  const fs=Number(rs.fs ?? 14);
+  const grades=allowedGrades();
+  const g=grades.includes(raw.grade) ? raw.grade : grades[0];
+  return {
+    id:/^[\w-]{3,100}$/.test(String(raw.id||"")) ? String(raw.id) : uid(),
+    title:cleanText(raw.title || "مذكرة بدون عنوان",120) || "مذكرة بدون عنوان",
+    grade:g,
+    subject:cleanText(raw.subject || S.profile.subject || "",80),
+    html:sanitizeHTML(raw.html || blankLessonTemplate(g, raw.subject, S.profile.name)),
+    favorite:Boolean(raw.favorite),
+    archived:Boolean(raw.archived),
+    deletedAt:raw.deleted_at ? timeValue(raw.deleted_at) : null,
+    created:timeValue(raw.created_at),
+    updated:timeValue(raw.updated_at),
+    style:{
+      theme, accent:safeColor(rs.accent), paper:safeColor(rs.paper),
+      font, fs:Number.isFinite(fs)?Math.max(11,Math.min(20,fs)):14
     }
-  }catch{}
-  return null;
+  };
 }
 
 function docToRow(d){
   return {
-    id:d.id,
-    user_id:S.user.id,
-    title:d.title,
-    grade:d.grade,
-    subject:d.subject,
-    term:d.term,
-    unit:d.unit,
-    teacher:d.teacher,
-    duration:d.duration,
-    lesson_date:d.lessonDate,
-    tags:d.tags,
-    html:d.html,
-    style:d.style,
-    favorite:d.favorite,
-    archived:d.archived,
-    deleted_at:d.deletedAt,
-    created_at:d.created,
-    updated_at:d.updated
+    id:d.id, user_id:S.user.id, title:d.title, grade:d.grade,
+    subject:d.subject, html:d.html, style:d.style,
+    favorite:d.favorite, archived:d.archived, deleted_at:d.deletedAt,
+    created_at:d.created, updated_at:d.updated
   };
 }
-
+function cacheKey(){ return `mdk_v4_${S.user.id}`; }
+function saveLocalCache(){
+  try{ localStorage.setItem(cacheKey(),JSON.stringify({docs:S.docs,current:S.current})); }catch{}
+}
+function loadLocalCache(){
+  try{ return JSON.parse(localStorage.getItem(cacheKey())||"null"); }catch{ return null; }
+}
 function setSaveStatus(text,state="ok"){
-  const el=$("#saveStatus");
-  el.textContent=text;
-  el.dataset.state=state;
+  const el=$("#saveStatus"); el.textContent=text; el.dataset.state=state;
 }
 
 async function syncDirtyToCloud(){
-  if(!sbClient || !S.user || S.guest) return;
-  if(!S.dirtyIds.size) return;
-
+  if(!S.user || !S.dirtyIds.size) return;
   const ids=[...S.dirtyIds];
   const rows=ids.map(id=>S.docs.find(d=>d.id===id)).filter(Boolean).map(docToRow);
-  if(!rows.length){
-    S.dirtyIds.clear();
-    return;
-  }
-
-  setSaveStatus("جارٍ المزامنة…","saving");
+  if(!rows.length){ S.dirtyIds.clear(); return; }
+  setSaveStatus("جارٍ الحفظ…","saving");
   const { error } = await sbClient.from("notes").upsert(rows,{ onConflict:"id" });
   if(error){
     console.error(error);
-    setSaveStatus("محفوظ محليًا (تعذرت المزامنة)","error");
+    setSaveStatus("تعذر الحفظ السحابي","error");
   }else{
     ids.forEach(id=>S.dirtyIds.delete(id));
-    setSaveStatus("متصل · تم الحفظ","ok");
+    setSaveStatus("تم الحفظ","ok");
   }
 }
-
 function saveNow(docId=null){
   clearTimeout(saveTimer);
   if(docId) S.dirtyIds.add(docId);
   saveLocalCache();
-  if(sbClient && S.user && !S.guest){
-    syncDirtyToCloud();
-  }else{
-    setSaveStatus("تم الحفظ محليًا","ok");
-  }
+  syncDirtyToCloud();
 }
-
 function scheduleSave(docId=null){
   if(docId) S.dirtyIds.add(docId);
   setSaveStatus("جارٍ الحفظ…","saving");
@@ -1218,29 +1000,33 @@ function scheduleSave(docId=null){
   saveTimer=setTimeout(()=>saveNow(),600);
 }
 
-async function loadCloudNotes(){
-  if(!sbClient || !S.user) return;
-  setSaveStatus("جارٍ جلب المذكرات…","saving");
+async function fetchGoogleKeyFromSupabase(){
+  if(cachedGoogleKey) return cachedGoogleKey;
   const { data, error } = await sbClient
-    .from("notes")
-    .select("*")
-    .order("updated_at",{ ascending:false });
+    .from("app_settings")
+    .select("value")
+    .eq("key","google_api_key")
+    .maybeSingle();
+  if(error || !data?.value) throw new Error("تعذر جلب مفتاح الخدمة من قاعدة البيانات. تأكد من تشغيل أوامر SQL الخاصة بجدول app_settings.");
+  cachedGoogleKey=data.value.trim();
+  return cachedGoogleKey;
+}
 
+async function loadCloudNotes(){
+  setSaveStatus("جارٍ التحميل…","saving");
+  const { data, error } = await sbClient.from("notes").select("*").order("updated_at",{ ascending:false });
   if(error){
     console.error(error);
     const cached=loadLocalCache();
-    S.docs=cached?.docs || [];
-    setSaveStatus("تعذر الاتصال — عُرضت النسخة المحلية","error");
+    S.docs=(cached?.docs||[]).map(normalizeDoc).filter(Boolean);
+    setSaveStatus("تعذر الاتصال بقاعدة البيانات","error");
   }else{
-    S.docs=(data||[]).map(row=>normalizeDoc(row,true)).filter(Boolean);
-    setSaveStatus("متصل · متزامن","ok");
+    S.docs=(data||[]).map(normalizeDoc).filter(Boolean);
+    setSaveStatus("تم الحفظ","ok");
   }
-
   if(!S.docs.length){
-    const first=makeDoc("خطة درس جديدة",BLANK_LESSON);
-    S.docs=[first];
-    S.current=first.id;
-    saveNow(first.id);
+    const first=makeDoc("مذكرة درس جديدة", blankLessonTemplate(S.profile.defaultGrade, S.profile.subject, S.profile.name));
+    S.docs=[first]; S.current=first.id; saveNow(first.id);
   }else if(!S.docs.some(d=>d.id===S.current)){
     S.current=S.docs[0].id;
   }
@@ -1249,99 +1035,118 @@ async function loadCloudNotes(){
 }
 
 /* ============================================================
-   المصادقة (دخول / تسجيل / خروج)
+   تسجيل الدخول وإنشاء الحساب (مقيد بالطور التعليمي)
    ============================================================ */
-function showAuthMsg(text,isError=false){
-  const el=$("#authMsg");
-  el.textContent=text;
-  el.classList.toggle("error",isError);
-  el.hidden=false;
+function updateRegisterGrades(){
+  const stage=$("#authStage").value;
+  const grades=(STAGES[stage]||STAGES.middle).grades;
+  $("#authGrade").innerHTML=grades.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
 }
-function hideAuthMsg(){
-  $("#authMsg").hidden=true;
-}
+$("#authStage").addEventListener("change",updateRegisterGrades);
+updateRegisterGrades();
 
+function showAuthMsg(t,err=false){
+  const el=$("#authMsg"); el.textContent=t; el.classList.toggle("error",err); el.hidden=false;
+}
 function switchAuthTab(tab){
   authTab=tab;
-  $$("[data-auth-tab]").forEach(btn=>btn.classList.toggle("active",btn.dataset.authTab===tab));
-  const isReg=tab==="register";
-  $("#regNameWrap").hidden=!isReg;
-  $("#regSubjectWrap").hidden=!isReg;
-  $("#authName").required=isReg;
-  $("#authSubmitBtn").textContent=isReg ? "إنشاء حساب أستاذ" : "تسجيل الدخول";
-  $("#authPass").autocomplete=isReg ? "new-password" : "current-password";
-  hideAuthMsg();
+  $$("[data-auth-tab]").forEach(b=>b.classList.toggle("active",b.dataset.authTab===tab));
+  const reg=tab==="register";
+  $("#regNameWrap").hidden=!reg;
+  $("#regStageWrap").hidden=!reg;
+  $("#regSubjectWrap").hidden=!reg;
+  $("#authName").required=reg;
+  $("#authSubmitBtn").textContent=reg ? "إنشاء حساب أستاذ" : "تسجيل الدخول";
+  $("#authPass").autocomplete=reg ? "new-password" : "current-password";
+  $("#authMsg").hidden=true;
 }
+$$("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>switchAuthTab(b.dataset.authTab)));
 
-async function enterAppSession(user, isGuest=false){
-  S.user=user;
-  S.guest=isGuest;
-  if(user){
-    const meta=user.user_metadata || {};
-    S.profile={
-      name:cleanText(meta.full_name || user.email?.split("@")[0] || "أستاذ",80),
-      subject:cleanText(meta.default_subject || "اللغة العربية",60)
-    };
-    $("#userDisplay").textContent=S.profile.name;
-    $("#storageHint").textContent="متصل بقاعدة البيانات · يُحفظ تلقائيًا في حسابك";
-  }else{
-    S.profile={ name:"", subject:"اللغة العربية" };
-    $("#userDisplay").textContent="وضع محلي";
-    $("#storageHint").textContent="وضع تجريبي محلي (بدون قاعدة بيانات)";
+$("#authForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("#authMsg").hidden=true;
+  const email=$("#authEmail").value.trim();
+  const password=$("#authPass").value;
+  const btn=$("#authSubmitBtn");
+  btn.disabled=true;
+  try{
+    if(authTab==="register"){
+      const full_name=$("#authName").value.trim();
+      const stage=$("#authStage").value;
+      const default_grade=$("#authGrade").value;
+      const default_subject=$("#authSubject").value.trim() || "اللغة العربية";
+      const { data, error } = await sbClient.auth.signUp({
+        email, password,
+        options:{ data:{ full_name, stage, default_grade, default_subject } }
+      });
+      if(error) throw error;
+      if(data.session && data.user){
+        await enterAppSession(data.user);
+      }else{
+        showAuthMsg("تم إنشاء الحساب! تحقق من بريدك الإلكتروني للتأكيد ثم سجّل الدخول.");
+        switchAuthTab("login");
+      }
+    }else{
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+      await enterAppSession(data.user);
+    }
+  }catch(err){
+    showAuthMsg(err.message || "بيانات الدخول غير صحيحة.",true);
+  }finally{
+    btn.disabled=false;
   }
+});
+
+async function enterAppSession(user){
+  S.user=user;
+  cachedGoogleKey=null;
+  const meta=user.user_metadata || {};
+  const stage=STAGES[meta.stage] ? meta.stage : "middle";
+  const grades=STAGES[stage].grades;
+  S.profile={
+    name:cleanText(meta.full_name || user.email?.split("@")[0] || "أستاذ",80),
+    stage,
+    defaultGrade:grades.includes(meta.default_grade) ? meta.default_grade : grades[0],
+    subject:cleanText(meta.default_subject || "اللغة العربية",60)
+  };
+  $("#userDisplay").textContent=S.profile.name;
+  $("#stageSubtitle").textContent=STAGES[stage].label;
+
+  const gradeOptions=grades.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  $("#gradeInput").innerHTML=gradeOptions;
+  $("#lessonGradeHint").innerHTML=gradeOptions;
+  $("#gradeFilter").innerHTML='<option value="">كل سنوات الطور</option>' + gradeOptions;
 
   $("#authScreen").hidden=true;
   $("#appShell").hidden=false;
-
-  if(user && sbClient && !isGuest){
-    await loadCloudNotes();
-  }else{
-    const cached=loadLocalCache();
-    if(cached && cached.docs.length){
-      S.docs=cached.docs;
-      S.current=S.docs.some(d=>d.id===cached.current) ? cached.current : S.docs[0].id;
-    }else{
-      const first=makeDoc("خطة درس جديدة",BLANK_LESSON);
-      S.docs=[first];
-      S.current=first.id;
-      saveLocalCache();
-    }
-    setSaveStatus("محفوظ محليًا","ok");
-    renderAll();
-  }
+  await loadCloudNotes();
 }
 
-function exitToAuth(){
-  S.user=null;
-  S.guest=false;
-  S.docs=[];
-  S.current=null;
-  S.dirtyIds.clear();
-  $("#appShell").hidden=true;
-  $("#authScreen").hidden=false;
+$("#logoutBtn").addEventListener("click",async ()=>{
+  await syncDirtyToCloud();
+  await sbClient.auth.signOut();
+  S.user=null; S.docs=[]; S.current=null; S.dirtyIds.clear(); cachedGoogleKey=null;
+  $("#appShell").hidden=true; $("#authScreen").hidden=false;
   document.body.classList.remove("show-doc");
-}
+});
 
 /* ============================================================
-   الواجهة وإدارة المذكرات
+   إدارة المكتبة والمستند
    ============================================================ */
-function currentDoc(){
-  return S.docs.find(d=>d.id===S.current) || null;
-}
-function showToast(message, actionLabel="", action=null){
+function currentDoc(){ return S.docs.find(d=>d.id===S.current) || null; }
+function showToast(msg, label="", fn=null){
   const host=$("#toast");
-  host.replaceChildren(document.createTextNode(message));
+  host.replaceChildren(document.createTextNode(msg));
   clearTimeout(toastTimer);
-  if(actionLabel && typeof action==="function"){
-    const button=document.createElement("button");
-    button.type="button";button.textContent=actionLabel;
-    button.addEventListener("click",()=>{
-      action();host.hidden=true;clearTimeout(toastTimer);
-    });
-    host.append(button);
+  if(label && typeof fn==="function"){
+    const b=document.createElement("button");
+    b.type="button"; b.textContent=label;
+    b.addEventListener("click",()=>{ fn(); host.hidden=true; clearTimeout(toastTimer); });
+    host.append(b);
   }
   host.hidden=false;
-  toastTimer=setTimeout(()=>host.hidden=true,4500);
+  toastTimer=setTimeout(()=>host.hidden=true,4200);
 }
 function viewDocs(view){
   if(view==="trash") return S.docs.filter(d=>d.deletedAt);
@@ -1350,92 +1155,55 @@ function viewDocs(view){
   return S.docs.filter(d=>!d.deletedAt && !d.archived);
 }
 function renderLibrary(){
-  const gradeSelect=$("#gradeFilter");
-  const previousGrade=S.filters.grade;
-  const grades=[...new Set([...GRADES,...S.docs.map(d=>d.grade).filter(Boolean)])];
-
-  gradeSelect.innerHTML='<option value="">كل السنوات</option>' +
-    grades.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("");
-  gradeSelect.value=grades.includes(previousGrade) ? previousGrade : "";
-  S.filters.grade=gradeSelect.value;
-
   const counts={
     all:viewDocs("all").length,
     favorites:viewDocs("favorites").length,
     archived:viewDocs("archived").length,
     trash:viewDocs("trash").length
   };
-  $$(".filter-tab").forEach(button=>{
-    const view=button.dataset.view;
-    button.classList.toggle("active",S.filters.view===view);
-    const count=$("[data-count]",button);
-    if(count) count.textContent=counts[view] ?? 0;
+  $$(".filter-tab").forEach(btn=>{
+    const v=btn.dataset.view;
+    btn.classList.toggle("active",S.filters.view===v);
+    const c=$("[data-count]",btn); if(c) c.textContent=counts[v]??0;
   });
 
-  const query=$("#searchInput").value.trim().toLocaleLowerCase();
+  const q=$("#searchInput").value.trim().toLocaleLowerCase();
   let list=viewDocs(S.filters.view);
-
   if(S.filters.grade) list=list.filter(d=>d.grade===S.filters.grade);
-
-  if(query){
-    list=list.filter(d=>{
-      const haystack=[
-        d.title,d.grade,d.subject,d.term,d.unit,d.teacher,d.duration,d.tags,
-        textFromHTML(d.html)
-      ].join(" ").toLocaleLowerCase();
-      return haystack.includes(query);
-    });
+  if(q){
+    list=list.filter(d=>[d.title,d.grade,d.subject,textFromHTML(d.html)].join(" ").toLocaleLowerCase().includes(q));
   }
-
-  if(S.filters.sort==="title"){
-    list.sort((a,b)=>a.title.localeCompare(b.title,"ar"));
-  }else if(S.filters.sort==="created"){
-    list.sort((a,b)=>b.created-a.created);
-  }else{
-    list.sort((a,b)=>b.updated-a.updated);
-  }
+  if(S.filters.sort==="title") list.sort((a,b)=>a.title.localeCompare(b.title,"ar"));
+  else if(S.filters.sort==="created") list.sort((a,b)=>b.created-a.created);
+  else list.sort((a,b)=>b.updated-a.updated);
 
   $("#noteCount").textContent=`${S.docs.filter(d=>!d.deletedAt).length} مذكرة`;
-  $("#visibleCount").textContent=`${list.length} معروضة`;
   const host=$("#noteList");
-
   if(!list.length){
-    const message=S.filters.view==="trash" ? "المهملات فارغة" :
-      query || S.filters.grade ? "لا توجد نتائج مطابقة" : "لا توجد مذكرات هنا";
-    host.innerHTML=`<div class="library-empty">${esc(message)}</div>`;
+    host.innerHTML=`<div class="library-empty">لا توجد مذكرات هنا</div>`;
     return;
   }
-
   host.innerHTML=list.map(d=>{
-    const excerpt=textFromHTML(d.html).slice(0,88);
-    let actions="";
-    if(d.deletedAt){
-      actions=`
-        <button type="button" data-action="restore">استعادة</button>
-        <button type="button" data-action="purge">حذف نهائي</button>`;
-    }else{
-      actions=`
-        <button type="button" data-action="favorite" class="${d.favorite?"is-favorite":""}">${d.favorite?"★":"☆"}</button>
-        <button type="button" data-action="duplicate">نسخ</button>
-        <button type="button" data-action="archive">${d.archived?"إلغاء الأرشفة":"أرشفة"}</button>
-        <button type="button" data-action="trash">حذف</button>`;
-    }
+    const actions=d.deletedAt
+      ? `<button type="button" data-action="restore">استعادة</button><button type="button" data-action="purge">حذف نهائي</button>`
+      : `<button type="button" data-action="favorite" class="${d.favorite?"is-favorite":""}">${d.favorite?"★":"☆"}</button>
+         <button type="button" data-action="duplicate">نسخ</button>
+         <button type="button" data-action="archive">${d.archived?"إلغاء الأرشفة":"أرشفة"}</button>
+         <button type="button" data-action="trash">حذف</button>`;
     return `
       <article class="note-card${d.id===S.current?" current":""}" data-id="${esc(d.id)}">
         <button class="note-open" type="button" data-open>
           <span class="note-title">${esc(d.title)}</span>
-          <span class="note-meta">${esc(d.grade||"دون سنة")} · ${esc(formatDate(d.updated))}</span>
-          <span class="note-excerpt">${esc(excerpt || "مذكرة فارغة")}</span>
+          <span class="note-meta">${esc(d.grade)} · ${esc(formatDate(d.updated))}</span>
         </button>
         <div class="note-actions">${actions}</div>
       </article>`;
   }).join("");
 }
-function applyDocStyle(){
-  const d=currentDoc();
-  const sheet=$("#sheet");
-  if(!d || !sheet) return;
 
+function applyDocStyle(){
+  const d=currentDoc(), sheet=$("#sheet");
+  if(!d || !sheet) return;
   const theme=THEMES[d.style.theme] || THEMES.ocean;
   sheet.style.setProperty("--accent",d.style.accent || theme.accent);
   sheet.style.setProperty("--paper",d.style.paper || theme.paper);
@@ -1446,18 +1214,11 @@ function applyDocStyle(){
   sheet.style.setProperty("--s3",theme.s3);
   sheet.style.setProperty("--font",d.style.font);
   sheet.style.setProperty("--fs",`${d.style.fs}px`);
-
   $("#themeSelect").value=d.style.theme;
   $("#accentColor").value=d.style.accent || theme.accent;
-  $("#paperColor").value=d.style.paper || theme.paper;
   $("#fontSelect").value=d.style.font;
   $("#fontSize").value=d.style.fs;
   $("#fontSizeValue").textContent=d.style.fs;
-}
-function updateWordCount(d){
-  const text=textFromHTML(d.html);
-  const words=text ? text.split(/\s+/).filter(Boolean).length : 0;
-  $("#wordCount").textContent=`${words} كلمة · ${text.length} حرف`;
 }
 function setEditMode(enabled){
   const d=currentDoc();
@@ -1465,522 +1226,561 @@ function setEditMode(enabled){
   $("#editMode").checked=S.edit;
   document.body.classList.toggle("editing",S.edit);
   const sheet=$("#sheet");
-  if(sheet){
-    sheet.contentEditable=S.edit ? "true" : "false";
-    sheet.spellcheck=true;
-  }
+  if(sheet){ sheet.contentEditable=S.edit ? "true" : "false"; sheet.spellcheck=true; }
 }
 function renderDocument(){
   const d=currentDoc();
-  const panel=$("#editorPanel");
-  const empty=$("#emptyState");
+  $("#editorPanel").hidden=!d;
+  $("#emptyState").hidden=Boolean(d);
+  if(!d){ S.edit=false; $("#editMode").checked=false; document.body.classList.remove("editing"); return; }
 
-  if(!d){
-    panel.hidden=true;
-    empty.hidden=false;
-    S.edit=false;
-    $("#editMode").checked=false;
-    document.body.classList.remove("editing");
-    return;
+  for(const inp of $$("[data-field]",$("#metadata"))){
+    inp.value=d[inp.dataset.field] || "";
+    inp.disabled=Boolean(d.deletedAt);
   }
-
-  panel.hidden=false;
-  empty.hidden=true;
-
-  for(const input of $$("[data-field]",$("#metadata"))){
-    input.value=d[input.dataset.field] || "";
-    input.disabled=Boolean(d.deletedAt);
-  }
-
   const sheet=$("#sheet");
-  sheet.innerHTML=sanitizeHTML(d.html || PLAIN_NOTE);
-  sheet.contentEditable="false";
+  sheet.innerHTML=sanitizeHTML(d.html);
+  activeCell=null;
 
   const notice=$("#docNotice");
-  if(d.deletedAt){
-    notice.textContent="هذه المذكرة في المهملات. استعدها قبل تعديلها.";
-    notice.hidden=false;
-  }else if(d.archived){
-    notice.textContent="هذه المذكرة مؤرشفة.";
-    notice.hidden=false;
-  }else{
-    notice.hidden=true;
-  }
+  if(d.deletedAt){ notice.textContent="هذه المذكرة في المهملات. استعدها قبل تعديلها."; notice.hidden=false; }
+  else if(d.archived){ notice.textContent="هذه المذكرة مؤرشفة."; notice.hidden=false; }
+  else{ notice.hidden=true; }
 
-  $("#favoriteBtn").textContent=d.favorite ? "★ في المفضلة" : "☆ المفضلة";
+  $("#favoriteBtn").textContent=d.favorite ? "★" : "☆";
   $("#archiveBtn").textContent=d.archived ? "إلغاء الأرشفة" : "أرشفة";
-  $("#deleteBtn").textContent=d.deletedAt ? "حذف نهائي" : "إلى المهملات";
+  $("#deleteBtn").textContent=d.deletedAt ? "حذف نهائي" : "حذف";
   $("#restoreBtn").hidden=!d.deletedAt;
 
-  const disabled=Boolean(d.deletedAt);
-  for(const control of $$(".edit-tools input,.edit-tools select,.edit-tools button"))
-    control.disabled=disabled;
-
   applyDocStyle();
-  updateWordCount(d);
-  setEditMode(S.edit && !d.deletedAt);
+  setEditMode(!d.deletedAt && S.edit);
 }
-function renderAll(){
-  renderLibrary();
-  renderDocument();
-}
-function markChanged(d, updateLibrary=true){
-  d.updated=Date.now();
-  scheduleSave(d.id);
-  if(updateLibrary){
-    clearTimeout(libraryTimer);
-    libraryTimer=setTimeout(renderLibrary,180);
-  }
-}
+function renderAll(){ renderLibrary(); renderDocument(); }
+
 function openNote(id){
-  const d=S.docs.find(note=>note.id===id);
-  if(!d) return;
-  saveNow();
-  S.current=id;
+  if(!S.docs.some(d=>d.id===id)) return;
+  saveNow(); S.current=id; S.edit=true;
   document.body.classList.add("show-doc");
   renderAll();
 }
-function createNote(isLesson, customDoc=null){
-  const d=customDoc || makeDoc(
-    isLesson ? "خطة درس جديدة" : "مذكرة فارغة",
-    isLesson ? BLANK_LESSON : PLAIN_NOTE
-  );
-  S.docs.unshift(d);
-  S.current=d.id;
-  S.filters.view="all";
-  S.filters.grade="";
-  $("#searchInput").value="";
-  $("#gradeFilter").value="";
+function createNote(customDoc=null){
+  const d=customDoc || makeDoc("مذكرة درس جديدة", blankLessonTemplate(S.profile.defaultGrade, S.profile.subject, S.profile.name));
+  S.docs.unshift(d); S.current=d.id; S.edit=true;
+  S.filters.view="all"; S.filters.grade="";
+  $("#searchInput").value=""; $("#gradeFilter").value="";
   document.body.classList.add("show-doc");
-  renderAll();
-  setEditMode(true);
-  saveNow(d.id);
+  renderAll(); saveNow(d.id);
   if(!customDoc) setTimeout(()=>$("#titleInput").focus(),0);
 }
 function duplicateNote(id){
-  const source=S.docs.find(d=>d.id===id);
-  if(!source) return;
-  const copy=JSON.parse(JSON.stringify(source));
-  copy.id=uid();
-  copy.title=cleanText(source.title+" (نسخة)",120);
-  copy.created=Date.now();
-  copy.updated=Date.now();
-  copy.favorite=false;
-  copy.archived=false;
-  copy.deletedAt=null;
-  S.docs.unshift(copy);
-  S.current=copy.id;
-  S.filters.view="all";
+  const src=S.docs.find(d=>d.id===id); if(!src) return;
+  const cp=JSON.parse(JSON.stringify(src));
+  cp.id=uid(); cp.title=cleanText(src.title+" (نسخة)",120);
+  cp.created=Date.now(); cp.updated=Date.now();
+  cp.favorite=false; cp.archived=false; cp.deletedAt=null;
+  S.docs.unshift(cp); S.current=cp.id; S.filters.view="all";
   document.body.classList.add("show-doc");
-  renderAll();
-  saveNow(copy.id);
-  showToast("تم إنشاء نسخة من المذكرة");
+  renderAll(); saveNow(cp.id); showToast("تم نسخ المذكرة");
 }
 function toggleFavorite(id){
-  const d=S.docs.find(note=>note.id===id);
-  if(!d || d.deletedAt) return;
-  d.favorite=!d.favorite;
-  d.updated=Date.now();
-  saveNow(d.id);renderAll();
+  const d=S.docs.find(n=>n.id===id); if(!d || d.deletedAt) return;
+  d.favorite=!d.favorite; d.updated=Date.now(); saveNow(d.id); renderAll();
 }
 function toggleArchive(id){
-  const d=S.docs.find(note=>note.id===id);
-  if(!d || d.deletedAt) return;
-  d.archived=!d.archived;
-  d.updated=Date.now();
-  saveNow(d.id);renderAll();
-  showToast(d.archived ? "نُقلت المذكرة إلى الأرشيف" : "أُعيدت المذكرة من الأرشيف");
+  const d=S.docs.find(n=>n.id===id); if(!d || d.deletedAt) return;
+  d.archived=!d.archived; d.updated=Date.now(); saveNow(d.id); renderAll();
+  showToast(d.archived ? "نُقلت إلى الأرشيف" : "أُعيدت من الأرشيف");
 }
 function trashNote(id){
-  const d=S.docs.find(note=>note.id===id);
-  if(!d || d.deletedAt) return;
-  const previousCurrent=S.current;
-  d.deletedAt=Date.now();
-  d.updated=Date.now();
-  if(S.current===id){
-    const next=S.docs.find(note=>note.id!==id && !note.deletedAt && !note.archived);
-    S.current=next?.id || null;
-  }
-  saveNow(d.id);renderAll();
-  showToast("نُقلت المذكرة إلى المهملات","تراجع",()=>{
-    d.deletedAt=null;
-    d.updated=Date.now();
-    S.current=previousCurrent || d.id;
-    renderAll();saveNow(d.id);
+  const d=S.docs.find(n=>n.id===id); if(!d || d.deletedAt) return;
+  const prev=S.current; d.deletedAt=Date.now(); d.updated=Date.now();
+  if(S.current===id) S.current=S.docs.find(n=>n.id!==id && !n.deletedAt && !n.archived)?.id || null;
+  saveNow(d.id); renderAll();
+  showToast("نُقلت إلى المهملات","تراجع",()=>{
+    d.deletedAt=null; d.updated=Date.now(); S.current=prev || d.id; renderAll(); saveNow(d.id);
   });
 }
 function restoreNote(id){
-  const d=S.docs.find(note=>note.id===id);
-  if(!d) return;
-  d.deletedAt=null;
-  d.updated=Date.now();
-  if(!S.current || S.docs.find(note=>note.id===S.current)?.deletedAt) S.current=d.id;
-  saveNow(d.id);renderAll();
-  showToast("تمت استعادة المذكرة");
+  const d=S.docs.find(n=>n.id===id); if(!d) return;
+  d.deletedAt=null; d.updated=Date.now(); S.current=d.id;
+  saveNow(d.id); renderAll(); showToast("تمت استعادة المذكرة");
 }
 async function permanentlyDelete(id){
-  if(!confirm("حذف المذكرة نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.")) return;
-  S.docs=S.docs.filter(d=>d.id!==id);
-  S.dirtyIds.delete(id);
-  if(S.current===id) S.current=S.docs.find(d=>!d.deletedAt)?.id || S.docs[0]?.id || null;
-  saveLocalCache();
-  renderAll();
-  if(sbClient && S.user && !S.guest){
-    const { error } = await sbClient.from("notes").delete().eq("id",id);
-    if(error) console.error(error);
-  }
-  showToast("تم حذف المذكرة نهائيًا");
+  if(!confirm("حذف المذكرة نهائيًا؟")) return;
+  S.docs=S.docs.filter(d=>d.id!==id); S.dirtyIds.delete(id);
+  if(S.current===id) S.current=S.docs.find(d=>!d.deletedAt)?.id || null;
+  saveLocalCache(); renderAll();
+  await sbClient.from("notes").delete().eq("id",id);
+  showToast("تم الحذف النهائي");
 }
 function printCurrent(){
   if(!currentDoc()) return;
   saveNow(currentDoc().id);
-  const oldTitle=document.title;
+  const old=document.title;
   document.title=currentDoc().title || "مذكرة";
-  setTimeout(()=>{
-    window.print();
-    document.title=oldTitle;
-  },40);
+  setTimeout(()=>{ window.print(); document.title=old; },40);
 }
 
 /* ============================================================
-   إضافة وحذف صفوف الجدول داخل الورقة
+   محرر الجداول: تعديل الأعمدة والسطور والدمج والعرض
    ============================================================ */
-function getCurrentTableRow(){
+function setActiveCell(cell){
+  $$(".active-cell",$("#sheet")).forEach(c=>c.classList.remove("active-cell"));
+  activeCell=cell;
+  if(cell) cell.classList.add("active-cell");
+}
+function getActiveCell(){
+  if(activeCell && $("#sheet").contains(activeCell)) return activeCell;
   const sel=window.getSelection();
   let node=sel?.anchorNode || savedRange?.startContainer;
   if(node && node.nodeType===Node.TEXT_NODE) node=node.parentElement;
-  return node?.closest ? node.closest("tr") : null;
+  return node?.closest ? node.closest("td,th") : null;
 }
-$("#addRowBtn").addEventListener("click",()=>{
-  const sheet=$("#sheet");
-  const d=currentDoc();
-  if(!d || !S.edit) return;
-  const row=getCurrentTableRow() || sheet.querySelector("table tr:last-child");
-  if(!row) return showToast("ضع المؤشر داخل جدول لإضافة صف");
+function getVisualColCount(table){
+  const cg=table.querySelector("colgroup");
+  if(cg && cg.children.length) return cg.children.length;
+  let max=0;
+  for(const r of table.rows){
+    let sum=0;
+    for(const c of r.cells) sum+=c.colSpan || 1;
+    if(sum>max) max=sum;
+  }
+  return Math.max(1,max);
+}
+function ensureColgroup(table){
+  let cg=table.querySelector("colgroup");
+  const count=getVisualColCount(table);
+  if(!cg){
+    cg=document.createElement("colgroup");
+    const w=(100/count).toFixed(1)+"%";
+    for(let i=0;i<count;i++){
+      const col=document.createElement("col");
+      col.style.width=w;
+      cg.append(col);
+    }
+    table.prepend(cg);
+  }
+  return cg;
+}
+function getVisualColIndex(cell){
+  const row=cell.parentElement;
+  let idx=0;
+  for(const c of row.cells){
+    if(c===cell) return idx;
+    idx+=c.colSpan || 1;
+  }
+  return 0;
+}
+function findCellAtVisualCol(row, targetCol){
+  let col=0;
+  for(const c of row.cells){
+    const span=c.colSpan || 1;
+    if(targetCol>=col && targetCol<col+span) return { cell:c, start:col, span };
+    col+=span;
+  }
+  return null;
+}
+
+function addTableRow(above=false){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  const table=cell?.closest("table") || $("#sheet table");
+  if(!table) return showToast("اختر جدولاً أولاً");
+  const refRow=cell ? cell.parentElement : table.rows[table.rows.length-1];
+  const cols=getVisualColCount(table);
   const tr=document.createElement("tr");
-  const cols=Math.max(1,row.cells.length);
   for(let i=0;i<cols;i++){
     const td=document.createElement("td");
+    td.className=i===0 ? "stage" : "p";
     td.innerHTML="<br>";
     tr.append(td);
   }
-  row.after(tr);
+  if(above) refRow.before(tr); else refRow.after(tr);
+  setActiveCell(tr.cells[0]);
   saveSheetChange();
-});
-$("#delRowBtn").addEventListener("click",()=>{
-  const d=currentDoc();
-  if(!d || !S.edit) return;
-  const row=getCurrentTableRow();
-  if(!row) return showToast("ضع المؤشر داخل الصف المراد حذفه");
-  const table=row.closest("table");
-  if(table && table.rows.length<=1) return showToast("لا يمكن حذف آخر صف في الجدول");
-  row.remove();
+}
+function delTableRow(){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  const row=cell?.parentElement;
+  const table=row?.closest("table");
+  if(!row || !table) return showToast("ضع المؤشر داخل السطر المراد حذفه");
+  if(table.rows.length<=1) return showToast("لا يمكن حذف السطر الوحيد");
+  row.remove(); activeCell=null;
   saveSheetChange();
-});
+}
+function addTableCol(){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  const table=cell?.closest("table") || $("#sheet table");
+  if(!table) return showToast("ضع المؤشر داخل الجدول أولاً");
+  const cg=ensureColgroup(table);
+  const targetIdx=cell ? getVisualColIndex(cell)+(cell.colSpan||1) : cg.children.length;
+
+  for(const row of table.rows){
+    const hit=findCellAtVisualCol(row, Math.max(0,targetIdx-1));
+    if(hit && hit.start + hit.span > targetIdx){
+      hit.cell.colSpan=(hit.cell.colSpan||1)+1;
+    }else{
+      const tag=row.classList.contains("cols") ? "th" : "td";
+      const nc=document.createElement(tag);
+      nc.className=tag==="td" ? "c" : "";
+      nc.innerHTML="<br>";
+      if(hit) hit.cell.after(nc); else row.append(nc);
+    }
+  }
+
+  const newCol=document.createElement("col");
+  const cols=[...cg.children];
+  const newW=12;
+  const scale=(100-newW)/100;
+  cols.forEach(c=>{
+    const old=parseFloat(c.style.width) || (100/cols.length);
+    c.style.width=(old*scale).toFixed(1)+"%";
+  });
+  newCol.style.width=newW+"%";
+  if(targetIdx>=cols.length) cg.append(newCol); else cols[targetIdx].before(newCol);
+  saveSheetChange();
+}
+function delTableCol(){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  if(!cell) return showToast("ضع المؤشر داخل العمود المراد حذفه");
+  const table=cell.closest("table");
+  const cg=ensureColgroup(table);
+  if(cg.children.length<=1) return showToast("لا يمكن حذف العمود الوحيد");
+  const idx=getVisualColIndex(cell);
+
+  for(const row of [...table.rows]){
+    const hit=findCellAtVisualCol(row,idx);
+    if(!hit) continue;
+    if((hit.cell.colSpan||1)>1) hit.cell.colSpan--;
+    else hit.cell.remove();
+  }
+  const colEl=cg.children[idx];
+  const removedW=parseFloat(colEl?.style.width) || (100/cg.children.length);
+  if(colEl) colEl.remove();
+  const rem=[...cg.children];
+  const factor=100/Math.max(1,100-removedW);
+  rem.forEach(c=>{
+    const w=parseFloat(c.style.width) || (100/rem.length);
+    c.style.width=(w*factor).toFixed(1)+"%";
+  });
+  activeCell=null;
+  saveSheetChange();
+}
+function mergeCells(){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  if(!cell) return showToast("حدد خلية لدمجها");
+  const next=cell.nextElementSibling;
+  if(!next) return showToast("لا توجد خلية مجاورة للدمج");
+  if((cell.rowSpan||1)!==(next.rowSpan||1)) return showToast("تعذر الدمج لاختلاف عدد السطور المدمجة");
+  if(next.textContent.trim()) cell.innerHTML += " " + next.innerHTML;
+  cell.colSpan=(cell.colSpan||1)+(next.colSpan||1);
+  next.remove();
+  saveSheetChange();
+}
+function unmergeCell(){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  if(!cell) return showToast("حدد خلية مدمجة أولاً");
+  if((cell.colSpan||1)>1){
+    const extra=cell.colSpan-1;
+    cell.colSpan=1;
+    for(let i=0;i<extra;i++){
+      const td=document.createElement(cell.tagName.toLowerCase());
+      td.innerHTML="<br>";
+      cell.after(td);
+    }
+    saveSheetChange();
+  }else if((cell.rowSpan||1)>1){
+    const span=cell.rowSpan;
+    const row=cell.parentElement;
+    const table=row.closest("table");
+    const rowIdx=[...table.rows].indexOf(row);
+    cell.rowSpan=1;
+    for(let r=1;r<span;r++){
+      const targetRow=table.rows[rowIdx+r];
+      if(targetRow){
+        const td=document.createElement("td");
+        td.innerHTML="<br>";
+        targetRow.append(td);
+      }
+    }
+    saveSheetChange();
+  }else{
+    showToast("هذه الخلية غير مدمجة");
+  }
+}
+function adjustColWidth(delta){
+  if(!S.edit) return;
+  const cell=getActiveCell();
+  if(!cell) return showToast("انقر داخل العمود لتعديل عرضه");
+  const table=cell.closest("table");
+  const cg=ensureColgroup(table);
+  const idx=getVisualColIndex(cell);
+  const col=cg.children[idx];
+  const neighbor=cg.children[idx+1] || cg.children[idx-1];
+  if(!col || !neighbor) return;
+  const w1=parseFloat(col.style.width) || (100/cg.children.length);
+  const w2=parseFloat(neighbor.style.width) || (100/cg.children.length);
+  if(w1+delta < 6 || w2-delta < 6) return;
+  col.style.width=(w1+delta).toFixed(1)+"%";
+  neighbor.style.width=(w2-delta).toFixed(1)+"%";
+  saveSheetChange();
+}
+
+$("#addRowBelowBtn").addEventListener("click",()=>addTableRow(false));
+$("#addRowAboveBtn").addEventListener("click",()=>addTableRow(true));
+$("#delRowBtn").addEventListener("click",delTableRow);
+$("#addColAfterBtn").addEventListener("click",addTableCol);
+$("#delColBtn").addEventListener("click",delTableCol);
+$("#mergeCellBtn").addEventListener("click",mergeCells);
+$("#unmergeCellBtn").addEventListener("click",unmergeCell);
+$("#colWiderBtn").addEventListener("click",()=>adjustColWidth(3));
+$("#colNarrowerBtn").addEventListener("click",()=>adjustColWidth(-3));
 
 /* ============================================================
-   الذكاء الاصطناعي Google Gemini API + رفع الدروس
+   قراءة ملفات الدروس (PDF / صور / نص) ومعالجتها عبر Gemma 4 31B
    ============================================================ */
-function openAiModal(defaultAction="lesson", defaultTarget="new"){
-  $("#aiActionSelect").value=defaultAction;
-  $("#aiTargetSelect").value=defaultTarget;
-  $("#aiKeyInput").value=localStorage.getItem(GEMINI_KEY_STORAGE) || "";
-  $("#aiModelSelect").value=localStorage.getItem(GEMINI_MODEL_STORAGE) || "gemini-2.5-flash";
-  $("#aiError").hidden=true;
-  $("#aiModal").hidden=false;
+function openLessonModal(action="lesson", target="new"){
+  $("#lessonActionSelect").value=action;
+  $("#lessonTargetSelect").value=target;
+  $("#lessonGradeHint").value=currentDoc()?.grade || S.profile.defaultGrade;
+  $("#lessonSubjectHint").value=currentDoc()?.subject || S.profile.subject;
+  $("#lessonError").hidden=true;
+  $("#lessonModal").hidden=false;
 }
 
-function readAiFile(file){
+async function extractPdfPayload(file){
+  if(!window.pdfjsLib) throw new Error("مكتبة قراءة PDF غير متوفرة.");
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({ data:buf }).promise;
+  let fullText="";
+  const maxPages=Math.min(pdf.numPages, 12);
+  for(let p=1; p<=maxPages; p++){
+    const page=await pdf.getPage(p);
+    const tc=await page.getTextContent();
+    const pageText=tc.items.map(it=>it.str).join(" ").trim();
+    if(pageText) fullText += `\n--- صفحة ${p} ---\n` + pageText;
+  }
+  if(fullText.trim().length > 60){
+    return { name:file.name, text:fullText.slice(0,60000), images:[] };
+  }
+  /* إذا كان PDF مصوّرًا (سكانير)، نحوّل أول 3 صفحات إلى صور */
+  const images=[];
+  const imgPages=Math.min(pdf.numPages, 3);
+  for(let p=1; p<=imgPages; p++){
+    const page=await pdf.getPage(p);
+    const vp=page.getViewport({ scale:1.5 });
+    const canvas=document.createElement("canvas");
+    canvas.width=vp.width; canvas.height=vp.height;
+    await page.render({ canvasContext:canvas.getContext("2d"), viewport:vp }).promise;
+    const base64=canvas.toDataURL("image/jpeg",0.85).split(",")[1];
+    images.push({ mimeType:"image/jpeg", base64 });
+  }
+  return { name:file.name, text:"", images };
+}
+
+async function handleLessonFile(file){
   if(!file) return;
   if(file.size > 15*1024*1024){
-    $("#aiError").textContent="حجم الملف كبير جدًا (الحد الأقصى 15 ميغابايت).";
-    $("#aiError").hidden=false;
+    $("#lessonError").textContent="حجم الملف يتجاوز 15 ميغابايت.";
+    $("#lessonError").hidden=false;
     return;
   }
-  $("#aiError").hidden=true;
-  const isText=/\.(txt|md|csv)$/i.test(file.name) || file.type.startsWith("text/");
-  const preview=$("#aiFilePreview");
-
-  if(isText){
-    file.text().then(text=>{
-      aiSelectedFile={ name:file.name, mimeType:"text/plain", text:text.slice(0,120000), base64:null };
-      preview.innerHTML=`<span class="file-chip">📄 ${esc(file.name)}</span>`;
-      preview.hidden=false;
-    });
-  }else{
-    const reader=new FileReader();
-    reader.onload=()=>{
-      const res=String(reader.result||"");
-      const base64=res.split(",")[1] || "";
-      aiSelectedFile={ name:file.name, mimeType:file.type || "application/pdf", base64, text:null };
-      preview.innerHTML=`<span class="file-chip">📎 ${esc(file.name)}</span>`;
-      preview.hidden=false;
-    };
-    reader.readAsDataURL(file);
-  }
-}
-
-async function runGeminiOrganizer(){
-  const apiKey=$("#aiKeyInput").value.trim();
-  const model=$("#aiModelSelect").value || "gemini-2.5-flash";
-  const errBox=$("#aiError");
-  errBox.hidden=true;
-
-  if(!apiKey){
-    errBox.textContent="يرجى إدخال مفتاح Google Gemini API أولاً.";
-    errBox.hidden=false;
-    return;
-  }
-  localStorage.setItem(GEMINI_KEY_STORAGE,apiKey);
-  localStorage.setItem(GEMINI_MODEL_STORAGE,model);
-
-  const action=$("#aiActionSelect").value;
-  const target=$("#aiTargetSelect").value;
-  const userText=$("#aiPromptInput").value.trim();
-  const gradeHint=$("#aiGradeHint").value.trim();
-  const subjectHint=$("#aiSubjectHint").value.trim();
-  const current=currentDoc();
-
-  if(!aiSelectedFile && !userText && !(action==="quiz" && current)){
-    errBox.textContent="ارفع ملف درس أو اكتب نصًا ليقوم الذكاء الاصطناعي بتنظيمه.";
-    errBox.hidden=false;
-    return;
-  }
-
-  const runBtn=$("#aiRunBtn");
-  runBtn.disabled=true;
-  runBtn.textContent="⏳ جارٍ التحليل والتنظيم…";
-
-  const systemPrompt=`أنت مساعد تربوي خبير في إعداد المذكرات البيداغوجية للأساتذة باللغة العربية.
-أعد JSON صالحًا فقط بهذه البنية الدقيقة:
-{
-  "title": "عنوان الدرس",
-  "grade": "السنة الدراسية",
-  "subject": "المادة",
-  "unit": "المقطع أو الوحدة",
-  "duration": "المدة الزمنية",
-  "html": "كود HTML منظم للجدول"
-}
-
-شروط كود الـ HTML داخل حقل "html":
-1. استخدم جدولاً احترافيًا متوافقًا مع أصناف CSS التالية فقط:
-   - <tr class="title"><td colspan="6">عنوان الدرس</td></tr>
-   - <tr class="info"><td colspan="3"><b>المادة:</b> ...</td><td colspan="3"><b>المستوى:</b> ...</td></tr>
-   - <tr class="info"><td colspan="6"><b>الأهداف التعليمية:</b> ...</td></tr>
-   - <tr class="cols"><th>المرحلة</th><th>سيرورة الوضعية</th><th>الاستراتيجيات</th><th>التقويم</th><th>الزمن</th><th>نمط المتعلم</th></tr>
-   - مراحل الدرس: <td class="stage s1">الانطلاق</td>، <td class="stage s2">بناء التعلمات</td>، <td class="stage s3">الختام</td>
-   - يمكن استخدام <div class="mm"><div class="box def">...</div></div> للخلاصة أو القاعدة.
-2. لا تضع أي وسوم <script> أو <style> أو markdown.
-3. اجعل المحتوى منظمًا ودقيقًا ومناسبًا للمستوى الدراسي.`;
-
-  const parts=[];
-  let taskDesc="";
-  if(action==="lesson"){
-    taskDesc="المطلوب: حوّل المحتوى المرفق إلى مذكرة خطة درس متكاملة ومنظمة بأسلوب بيداغوجي واضح.";
-  }else if(action==="summary"){
-    taskDesc="المطلوب: نظّم المحتوى في بطاقة ملخص وخريطة ذهنية مركّزة داخل جدول أنيق.";
-  }else{
-    taskDesc="المطلوب: استخرج أنشطة تطبيقية وأسئلة تقويمية (تشخيصي/تكويني/تحصيلي) مع حلولها للدرس.";
-  }
-  if(gradeHint) taskDesc+=`\nالسنة الدراسية المطلوبة: ${gradeHint}`;
-  if(subjectHint) taskDesc+=`\nالمادة: ${subjectHint}`;
-  if(userText) taskDesc+=`\nملاحظات/نص الأستاذ:\n${userText}`;
-  if(action==="quiz" && current && !aiSelectedFile && !userText){
-    taskDesc+=`\nمحتوى الدرس الحالي:\n${textFromHTML(current.html).slice(0,10000)}`;
-  }
-  if(aiSelectedFile?.text){
-    taskDesc+=`\n\nمحتوى الملف المرفوع (${aiSelectedFile.name}):\n${aiSelectedFile.text}`;
-  }
-
-  parts.push({ text: systemPrompt + "\n\n" + taskDesc });
-  if(aiSelectedFile?.base64){
-    parts.push({
-      inline_data:{ mime_type: aiSelectedFile.mimeType, data: aiSelectedFile.base64 }
-    });
-  }
+  $("#lessonError").hidden=true;
+  const preview=$("#lessonFilePreview");
+  preview.innerHTML=`<span class="file-chip">⏳ جارٍ قراءة: ${esc(file.name)}</span>`;
+  preview.hidden=false;
 
   try{
-    const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    if(/\.pdf$/i.test(file.name) || file.type==="application/pdf"){
+      uploadedFilePayload=await extractPdfPayload(file);
+    }else if(file.type.startsWith("image/")){
+      const base64=await new Promise((res,rej)=>{
+        const r=new FileReader();
+        r.onload=()=>res(String(r.result||"").split(",")[1]||"");
+        r.onerror=rej;
+        r.readAsDataURL(file);
+      });
+      uploadedFilePayload={ name:file.name, text:"", images:[{ mimeType:file.type, base64 }] };
+    }else{
+      const text=await file.text();
+      uploadedFilePayload={ name:file.name, text:text.slice(0,60000), images:[] };
+    }
+    preview.innerHTML=`<span class="file-chip">✓ جاهز: ${esc(file.name)}</span>`;
+  }catch(err){
+    uploadedFilePayload=null;
+    preview.hidden=true;
+    $("#lessonError").textContent="تعذرت قراءة الملف: " + (err.message || "");
+    $("#lessonError").hidden=false;
+  }
+}
+
+function parseModelJsonResponse(raw){
+  const cleaned=String(raw||"").replace(/```json\s*/gi,"").replace(/```/g,"").trim();
+  try{ return JSON.parse(cleaned); }catch{}
+  const start=cleaned.indexOf("{");
+  const end=cleaned.lastIndexOf("}");
+  if(start!==-1 && end>start){
+    try{ return JSON.parse(cleaned.slice(start,end+1)); }catch{}
+  }
+  const tableMatch=cleaned.match(/<table[\s\S]*<\/table>/i);
+  if(tableMatch){
+    return { title:"مذكرة درس منظمة", html:tableMatch[0] };
+  }
+  throw new Error("تعذر تحليل مخرجات التنسيق. حاول مرة أخرى.");
+}
+
+async function runLessonFormatter(){
+  const errBox=$("#lessonError");
+  errBox.hidden=true;
+  const action=$("#lessonActionSelect").value;
+  const target=$("#lessonTargetSelect").value;
+  const userText=$("#lessonPromptInput").value.trim();
+  const grade=$("#lessonGradeHint").value || S.profile.defaultGrade;
+  const subject=$("#lessonSubjectHint").value.trim() || S.profile.subject;
+  const current=currentDoc();
+
+  if(!uploadedFilePayload && !userText && !(action==="quiz" && current)){
+    errBox.textContent="ارفع ملف الدرس أو اكتب نصًا قبل المتابعة.";
+    errBox.hidden=false;
+    return;
+  }
+
+  const btn=$("#lessonRunBtn");
+  btn.disabled=true;
+  btn.textContent="⏳ جارٍ إعداد وتنسيق المذكرة…";
+
+  try{
+    const apiKey=await fetchGoogleKeyFromSupabase();
+
+    const taskLabel = action==="lesson"
+      ? "إعداد مذكرة بيداغوجية كاملة ومتسلسلة (وضعية الانطلاق، بناء التعلمات بأمثلة وشواهد واستنتاج، والختام والاستثمار)."
+      : action==="summary"
+      ? "إعداد بطاقة ملخص مركّزة وخريطة مفاهيم منظمة للدرس."
+      : "إنشاء تمارين تطبيقية وتقويمات (تشخيصي، تكويني، تحصيلي) مع عناصر الإجابة.";
+
+    const prompt=`أنت مفتش ومكوّن تربوي خبير في المناهج التعليمية العربية والجزائرية، متخصص في صياغة المذكرات البيداغوجية الخالية من الأخطاء العلمية واللغوية والهيكلية.
+
+المهمة المطلوبة: ${taskLabel}
+بيانات الأستاذ والسياق:
+- الطور التعليمي: ${STAGES[S.profile.stage].label}
+- السنة الدراسية: ${grade}
+- المادة: ${subject}
+- اسم الأستاذ: ${S.profile.name}
+
+قواعد الإخراج الصارمة (يجب الالتزام بها حرفيًا):
+1. أرجع كائن JSON واحدًا صالحًا فقط بدون أي نص أو شرح قبله أو بعده، بهذا الشكل:
+{"title":"عنوان الدرس الدقيق","subject":"${subject}","grade":"${grade}","html":"<table>...</table>"}
+2. داخل حقل "html"، ابنِ جدولاً واحدًا متقنًا مكونًا من 6 أعمدة بالضبط، يبدأ بـ:
+<colgroup><col style="width:11%"><col style="width:43%"><col style="width:12%"><col style="width:12%"><col style="width:9%"><col style="width:13%"></colgroup>
+3. قاعدة حسابية إلزامية: في كل سطر <tr>، يجب أن يساوي مجموع قيم colspan للخلايا (مع احتساب الخلايا الممتدة من rowspan سابق) الرقم 6 بالضبط، حتى لا ينكسر شكل الجدول أبدًا.
+4. استخدم فقط أصناف CSS المعتمدة التالية:
+- سطر العنوان: <tr class="title"><td colspan="6">عنوان الدرس</td></tr>
+- سطور المعلومات: <tr class="info"><td colspan="2"><b>الأستاذ:</b> ...</td><td colspan="2"><b>المستوى:</b> ...</td><td colspan="2"><b>المدة:</b> ...</td></tr>
+- سطر الأهداف: <tr class="info"><td colspan="6"><b>مركبات الكفاءة والأهداف:</b><ul><li>...</li></ul></td></tr>
+- رأس جدول السيرورة: <tr class="cols"><th>المرحلة</th><th>سيرورة الوضعية</th><th>الاستراتيجيات</th><th>التقويم</th><th>الزمن</th><th>نمط المتعلم</th></tr>
+- خلايا المراحل: <td class="stage s1">الانطلاق</td> و<td class="stage s2">بناء التعلمات</td> و<td class="stage s3">الختام</td>.
+- خلية المحتوى: <td class="p">...</td>، والخلايا المركزية الصغيرة: <td class="c">...</td>.
+- للقاعدة أو الخلاصة: <div class="mm"><div class="box def"><b>الخلاصة:</b> ...</div></div>.
+5. راجع الإملاء وعلامات الترقيم وتناسق الأزمنة (مجموع الدقائق يطابق المدة) وتأكد من سلامة HTML وإغلاق كل الوسوم.`;
+
+    const parts=[{ text: prompt }];
+    if(userText) parts.push({ text: "\nنص وتوجيهات الأستاذ:\n" + userText });
+    if(action==="quiz" && current && !uploadedFilePayload && !userText){
+      parts.push({ text: "\nمحتوى المذكرة الحالية:\n" + textFromHTML(current.html).slice(0,12000) });
+    }
+    if(uploadedFilePayload?.text){
+      parts.push({ text: `\nمحتوى الملف (${uploadedFilePayload.name}):\n${uploadedFilePayload.text}` });
+    }
+    if(uploadedFilePayload?.images?.length){
+      for(const img of uploadedFilePayload.images){
+        parts.push({ inline_data:{ mime_type:img.mimeType, data:img.base64 } });
+      }
+    }
+
+    const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res=await fetch(endpoint,{
       method:"POST",
       headers:{ "Content-Type":"application/json" },
       body:JSON.stringify({
-        contents:[{ parts }],
-        generationConfig:{
-          responseMimeType:"application/json",
-          temperature:0.35
-        }
+        contents:[{ role:"user", parts }],
+        generationConfig:{ temperature:0.25, maxOutputTokens:8192 }
       })
     });
 
-    const json=await res.json();
-    if(!res.ok){
-      throw new Error(json?.error?.message || `HTTP ${res.status}`);
-    }
+    const data=await res.json();
+    if(!res.ok) throw new Error(data?.error?.message || `خطأ (${res.status})`);
 
-    let rawText=json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    rawText=rawText.replace(/^```json\s*/i,"").replace(/```$/,"").trim();
-    const parsed=JSON.parse(rawText);
+    const rawOutput=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("") || "";
+    const parsed=parseModelJsonResponse(rawOutput);
     const cleanHtml=sanitizeHTML(parsed.html || "");
-    if(!cleanHtml) throw new Error("لم يُرجع النموذج محتوى HTML صالحًا.");
+    if(!cleanHtml) throw new Error("لم يتم استلام جدول منظم صالح.");
 
     if(target==="append" && current && !current.deletedAt){
       current.html=sanitizeHTML(current.html + "<br>" + cleanHtml);
       current.updated=Date.now();
-      renderAll();
-      saveNow(current.id);
-      showToast("تمت إضافة المحتوى المنظم إلى مذكرتك");
+      renderAll(); saveNow(current.id);
+      showToast("تمت إضافة المحتوى إلى مذكرتك");
     }else{
-      const newDoc=makeDoc(parsed.title || "مذكرة منظمة بالذكاء الاصطناعي", cleanHtml, {
-        grade: gradeHint || parsed.grade || "السنة الثانية متوسط",
-        subject: subjectHint || parsed.subject || S.profile.subject,
-        unit: parsed.unit || "",
-        duration: parsed.duration || "ساعة واحدة"
+      const newDoc=makeDoc(parsed.title || "مذكرة درس منظمة", cleanHtml, {
+        grade: grade,
+        subject: parsed.subject || subject
       });
-      createNote(true, newDoc);
-      showToast("تم إنشاء المذكرة وتنظيمها بنجاح ✨");
+      createNote(newDoc);
+      showToast("تم إعداد وتنظيم المذكرة بنجاح");
     }
 
-    $("#aiModal").hidden=true;
-    aiSelectedFile=null;
-    $("#aiFilePreview").hidden=true;
-    $("#aiPromptInput").value="";
+    $("#lessonModal").hidden=true;
+    uploadedFilePayload=null;
+    $("#lessonFilePreview").hidden=true;
+    $("#lessonPromptInput").value="";
   }catch(err){
     console.error(err);
-    errBox.textContent="حدث خطأ أثناء الاتصال بـ Gemini: " + (err.message || "تحقق من المفتاح أو صيغة الملف.");
+    errBox.textContent=err.message || "تعذر إتمام العملية.";
     errBox.hidden=false;
   }finally{
-    runBtn.disabled=false;
-    runBtn.textContent="⚡ تحليل وتنظيم الدرس";
+    btn.disabled=false;
+    btn.textContent="تنظيم وإعداد المذكرة";
   }
 }
 
 /* ============================================================
-   تهيئة القوائم والأحداث
+   ربط جميع الأحداث
    ============================================================ */
-$("#gradeList").innerHTML=GRADES.map(g=>`<option value="${esc(g)}"></option>`).join("");
-$("#fontSelect").innerHTML=FONTS.map(([value,label])=>
-  `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-$("#themeSelect").innerHTML=Object.entries(THEMES).map(([key,value])=>
-  `<option value="${esc(key)}">${esc(value.name)}</option>`).join("");
+$("#fontSelect").innerHTML=FONTS.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
+$("#themeSelect").innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${esc(k)}">${esc(v.name)}</option>`).join("");
 
-/* أحداث شاشة الدخول */
-$$("[data-auth-tab]").forEach(btn=>{
-  btn.addEventListener("click",()=>switchAuthTab(btn.dataset.authTab));
-});
-
-$("#authForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  hideAuthMsg();
-
-  if(!sbClient){
-    showAuthMsg("قاعدة البيانات Supabase غير مربوطة بعد. اضغط على «إعداد ربط قاعدة البيانات» أو استخدم الدخول التجريبي المحلي.",true);
-    return;
-  }
-
-  const email=$("#authEmail").value.trim();
-  const password=$("#authPass").value;
-  const btn=$("#authSubmitBtn");
-  btn.disabled=true;
-
-  try{
-    if(authTab==="register"){
-      const fullName=$("#authName").value.trim();
-      const defaultSubject=$("#authSubject").value.trim() || "اللغة العربية";
-      const { data, error } = await sbClient.auth.signUp({
-        email, password,
-        options:{ data:{ full_name:fullName, default_subject:defaultSubject } }
-      });
-      if(error) throw error;
-      if(data.session && data.user){
-        await enterAppSession(data.user,false);
-      }else{
-        showAuthMsg("تم إنشاء الحساب! تحقق من بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.");
-        switchAuthTab("login");
-      }
-    }else{
-      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-      if(error) throw error;
-      await enterAppSession(data.user,false);
-    }
-  }catch(err){
-    showAuthMsg(err.message || "تعذّر تسجيل الدخول، تحقق من البيانات.",true);
-  }finally{
-    btn.disabled=false;
-  }
-});
-
-$("#guestModeBtn").addEventListener("click",()=>enterAppSession(null,true));
-
-$("#openDbConfigBtn").addEventListener("click",()=>{
-  const cur=getEffectiveDbConfig();
-  $("#sbUrlInput").value=cur?.url || "";
-  $("#sbKeyInput").value=cur?.anonKey || "";
-  $("#dbModal").hidden=false;
-});
-
-$("#saveDbConfigBtn").addEventListener("click",()=>{
-  const url=$("#sbUrlInput").value.trim();
-  const anonKey=$("#sbKeyInput").value.trim();
-  if(!url || !anonKey){
-    localStorage.removeItem(DB_OVERRIDE_KEY);
-  }else{
-    localStorage.setItem(DB_OVERRIDE_KEY,JSON.stringify({url,anonKey}));
-  }
-  initSupabase();
-  $("#dbModal").hidden=true;
-  showAuthMsg(sbClient ? "تم ربط Supabase بنجاح! يمكنك الدخول أو التسجيل الآن." : "تم مسح الإعدادات المحلية.");
-});
-
-$("#logoutBtn").addEventListener("click",async ()=>{
-  await syncDirtyToCloud();
-  if(sbClient && !S.guest){
-    await sbClient.auth.signOut();
-  }
-  exitToAuth();
-});
-
-/* أحداث المكتبة والمحرر */
-$("#filterTabs").addEventListener("click",event=>{
-  const button=event.target.closest("[data-view]");
-  if(!button) return;
-  S.filters.view=button.dataset.view;
-  renderLibrary();
+$("#filterTabs").addEventListener("click",e=>{
+  const b=e.target.closest("[data-view]"); if(!b) return;
+  S.filters.view=b.dataset.view; renderLibrary();
 });
 $("#searchInput").addEventListener("input",renderLibrary);
-$("#gradeFilter").addEventListener("change",event=>{
-  S.filters.grade=event.target.value;
-  renderLibrary();
-});
-$("#sortSelect").addEventListener("change",event=>{
-  S.filters.sort=event.target.value;
-  renderLibrary();
-});
-$("#noteList").addEventListener("click",event=>{
-  const card=event.target.closest(".note-card");
-  if(!card) return;
-  const id=card.dataset.id;
-  const action=event.target.closest("[data-action]")?.dataset.action;
-  if(action==="favorite") toggleFavorite(id);
-  else if(action==="duplicate") duplicateNote(id);
-  else if(action==="archive") toggleArchive(id);
-  else if(action==="trash") trashNote(id);
-  else if(action==="restore") restoreNote(id);
-  else if(action==="purge") permanentlyDelete(id);
-  else if(event.target.closest("[data-open]")) openNote(id);
+$("#gradeFilter").addEventListener("change",e=>{ S.filters.grade=e.target.value; renderLibrary(); });
+$("#sortSelect").addEventListener("change",e=>{ S.filters.sort=e.target.value; renderLibrary(); });
+$("#noteList").addEventListener("click",e=>{
+  const card=e.target.closest(".note-card"); if(!card) return;
+  const id=card.dataset.id, act=e.target.closest("[data-action]")?.dataset.action;
+  if(act==="favorite") toggleFavorite(id);
+  else if(act==="duplicate") duplicateNote(id);
+  else if(act==="archive") toggleArchive(id);
+  else if(act==="trash") trashNote(id);
+  else if(act==="restore") restoreNote(id);
+  else if(act==="purge") permanentlyDelete(id);
+  else if(e.target.closest("[data-open]")) openNote(id);
 });
 
-$("#newNoteBtn").addEventListener("click",()=>createNote(false));
-$("#newLessonBtn").addEventListener("click",()=>createNote(true));
-$("#emptyNewBtn").addEventListener("click",()=>createNote(true));
-$("#backBtn").addEventListener("click",()=>{
-  saveNow();
-  document.body.classList.remove("show-doc");
-});
-$("#editMode").addEventListener("change",event=>{
-  setEditMode(event.target.checked);
-  if(!S.edit && currentDoc()) saveNow(currentDoc().id);
-});
+$("#newLessonBtn").addEventListener("click",()=>createNote());
+$("#emptyNewBtn").addEventListener("click",()=>createNote());
+$("#openImportLessonBtn").addEventListener("click",()=>openLessonModal("lesson","new"));
+$("#emptyConvertBtn").addEventListener("click",()=>openLessonModal("lesson","new"));
+$("#enrichBtn").addEventListener("click",()=>openLessonModal("quiz","append"));
+$("#backBtn").addEventListener("click",()=>{ saveNow(); document.body.classList.remove("show-doc"); });
+$("#editMode").addEventListener("change",e=>{ setEditMode(e.target.checked); if(!S.edit && currentDoc()) saveNow(currentDoc().id); });
+
 $("#duplicateBtn").addEventListener("click",()=>{ const d=currentDoc(); if(d) duplicateNote(d.id); });
 $("#favoriteBtn").addEventListener("click",()=>{ const d=currentDoc(); if(d) toggleFavorite(d.id); });
 $("#archiveBtn").addEventListener("click",()=>{ const d=currentDoc(); if(d) toggleArchive(d.id); });
@@ -1990,188 +1790,145 @@ $("#deleteBtn").addEventListener("click",()=>{
 });
 $("#restoreBtn").addEventListener("click",()=>{ const d=currentDoc(); if(d) restoreNote(d.id); });
 $("#printBtn").addEventListener("click",printCurrent);
-$("#syncNowBtn").addEventListener("click",()=>{
-  if(sbClient && S.user && !S.guest) loadCloudNotes();
-  else showToast("أنت في الوضع التجريبي المحلي");
-});
 
-/* أحداث نوافذ الذكاء الاصطناعي وإغلاق النوافذ */
-$("#topAiBtn").addEventListener("click",()=>openAiModal("lesson","new"));
-$("#sideAiBtn").addEventListener("click",()=>openAiModal("lesson","new"));
-$("#emptyAiBtn").addEventListener("click",()=>openAiModal("lesson","new"));
-$("#aiEnhanceBtn").addEventListener("click",()=>openAiModal("quiz","append"));
-$("#aiSettingsBtn").addEventListener("click",()=>openAiModal("lesson","new"));
+$$("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.closeModal).hidden=true));
+const dz=$("#lessonDropzone");
+dz.addEventListener("click",()=>$("#lessonFileInput").click());
+dz.addEventListener("dragover",e=>{ e.preventDefault(); dz.classList.add("drag"); });
+dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+dz.addEventListener("drop",e=>{ e.preventDefault(); dz.classList.remove("drag"); handleLessonFile(e.dataTransfer.files[0]); });
+$("#lessonFileInput").addEventListener("change",e=>{ handleLessonFile(e.target.files[0]); e.target.value=""; });
+$("#lessonRunBtn").addEventListener("click",runLessonFormatter);
 
-$$("[data-close-modal]").forEach(btn=>{
-  btn.addEventListener("click",()=>$("#"+btn.dataset.closeModal).hidden=true);
-});
-
-const dropzone=$("#aiDropzone");
-dropzone.addEventListener("click",()=>$("#aiFileInput").click());
-dropzone.addEventListener("dragover",e=>{ e.preventDefault(); dropzone.classList.add("drag"); });
-dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("drag"));
-dropzone.addEventListener("drop",e=>{
-  e.preventDefault();
-  dropzone.classList.remove("drag");
-  readAiFile(e.dataTransfer.files[0]);
-});
-$("#aiFileInput").addEventListener("change",e=>{
-  readAiFile(e.target.files[0]);
-  e.target.value="";
-});
-$("#aiRunBtn").addEventListener("click",runGeminiOrganizer);
-
-/* حفظ بيانات المذكرة */
-$("#metadata").addEventListener("input",event=>{
-  const field=event.target.dataset.field;
-  const d=currentDoc();
+$("#metadata").addEventListener("input",e=>{
+  const field=e.target.dataset.field, d=currentDoc();
   if(!field || !d || d.deletedAt) return;
-  const max=field==="title" ? 120 : 160;
-  d[field]=cleanText(event.target.value,max);
-  if(event.target.value!==d[field]) event.target.value=d[field];
-  markChanged(d,true);
+  d[field]=cleanText(e.target.value,120);
+  d.updated=Date.now();
+  scheduleSave(d.id);
+  clearTimeout(libraryTimer);
+  libraryTimer=setTimeout(renderLibrary,180);
 });
-$("#titleInput").addEventListener("blur",event=>{
+$("#titleInput").addEventListener("blur",e=>{
   const d=currentDoc();
-  if(d && !d.title){
-    d.title="مذكرة بدون عنوان";
-    event.target.value=d.title;
-    markChanged(d,true);
-  }
+  if(d && !d.title){ d.title="مذكرة بدون عنوان"; e.target.value=d.title; scheduleSave(d.id); renderLibrary(); }
 });
 
-/* تحرير الورقة */
 function saveSheetChange(){
-  const d=currentDoc();
-  const sheet=$("#sheet");
+  const d=currentDoc(), sheet=$("#sheet");
   if(!d || d.deletedAt || !S.edit) return;
+  const activeWas=activeCell;
   d.html=sanitizeHTML(sheet.innerHTML);
   d.updated=Date.now();
-  updateWordCount(d);
   scheduleSave(d.id);
   clearTimeout(libraryTimer);
   libraryTimer=setTimeout(renderLibrary,350);
+  if(activeWas && sheet.contains(activeWas)) setActiveCell(activeWas);
 }
 $("#sheet").addEventListener("input",saveSheetChange);
-$("#sheet").addEventListener("paste",event=>{
+$("#sheet").addEventListener("click",e=>{
   if(!S.edit) return;
-  event.preventDefault();
-  const text=event.clipboardData?.getData("text/plain") || "";
+  const cell=e.target.closest("td,th");
+  if(cell) setActiveCell(cell);
+});
+$("#sheet").addEventListener("paste",e=>{
+  if(!S.edit) return;
+  e.preventDefault();
+  const text=e.clipboardData?.getData("text/plain") || "";
   document.execCommand("insertText",false,text);
   setTimeout(saveSheetChange,0);
 });
 document.addEventListener("selectionchange",()=>{
-  const sheet=$("#sheet");
-  const selection=window.getSelection();
-  if(sheet && selection && selection.rangeCount && sheet.contains(selection.anchorNode)){
-    savedRange=selection.getRangeAt(0).cloneRange();
+  const sheet=$("#sheet"), sel=window.getSelection();
+  if(sheet && sel && sel.rangeCount && sheet.contains(sel.anchorNode)){
+    savedRange=sel.getRangeAt(0).cloneRange();
+    let n=sel.anchorNode; if(n.nodeType===3) n=n.parentElement;
+    const cell=n?.closest?.("td,th");
+    if(cell && sheet.contains(cell)) setActiveCell(cell);
   }
 });
-function runCommand(command,value){
-  const sheet=$("#sheet");
-  const d=currentDoc();
+
+function runCommand(cmd,val){
+  const sheet=$("#sheet"), d=currentDoc();
   if(!sheet || !d || !S.edit || d.deletedAt) return;
   sheet.focus();
   if(savedRange){
-    const selection=window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(savedRange);
+    const sel=window.getSelection();
+    sel.removeAllRanges(); sel.addRange(savedRange);
   }
-  document.execCommand(command,false,value || null);
+  document.execCommand(cmd,false,val||null);
   saveSheetChange();
 }
-$$("[data-cmd]").forEach(button=>{
-  button.addEventListener("mousedown",event=>event.preventDefault());
-  button.addEventListener("click",()=>runCommand(button.dataset.cmd,button.dataset.value));
+$$("[data-cmd]").forEach(b=>{
+  b.addEventListener("mousedown",e=>e.preventDefault());
+  b.addEventListener("click",()=>runCommand(b.dataset.cmd,b.dataset.value));
 });
-$("#textColor").addEventListener("input",event=>runCommand("foreColor",event.target.value));
+$$("[data-align]").forEach(b=>{
+  b.addEventListener("mousedown",e=>e.preventDefault());
+  b.addEventListener("click",()=>{
+    const cell=getActiveCell();
+    if(cell){ cell.style.textAlign=b.dataset.align; saveSheetChange(); }
+    else{ runCommand("justify"+b.dataset.align[0].toUpperCase()+b.dataset.align.slice(1)); }
+  });
+});
+$("#textColor").addEventListener("input",e=>runCommand("foreColor",e.target.value));
+$("#cellBgColor").addEventListener("input",e=>{
+  const cell=getActiveCell();
+  if(!cell) return showToast("انقر داخل خلية لتغيير لون خلفيتها");
+  cell.style.backgroundColor=e.target.value;
+  saveSheetChange();
+});
 
-/* خصائص الخط والألوان */
 function saveStyleChange(){
-  const d=currentDoc();
-  if(!d || d.deletedAt) return;
-  d.updated=Date.now();
-  applyDocStyle();
-  scheduleSave(d.id);
-  renderLibrary();
+  const d=currentDoc(); if(!d || d.deletedAt) return;
+  d.updated=Date.now(); applyDocStyle(); scheduleSave(d.id); renderLibrary();
 }
-$("#themeSelect").addEventListener("change",event=>{
+$("#themeSelect").addEventListener("change",e=>{
   const d=currentDoc(); if(!d || d.deletedAt) return;
-  d.style.theme=event.target.value; d.style.accent=""; d.style.paper="";
-  saveStyleChange();
+  d.style.theme=e.target.value; d.style.accent=""; d.style.paper=""; saveStyleChange();
 });
-$("#accentColor").addEventListener("input",event=>{
+$("#accentColor").addEventListener("input",e=>{
   const d=currentDoc(); if(!d || d.deletedAt) return;
-  d.style.accent=safeColor(event.target.value);
-  saveStyleChange();
+  d.style.accent=safeColor(e.target.value); saveStyleChange();
 });
-$("#paperColor").addEventListener("input",event=>{
+$("#fontSelect").addEventListener("change",e=>{
   const d=currentDoc(); if(!d || d.deletedAt) return;
-  d.style.paper=safeColor(event.target.value);
-  saveStyleChange();
+  d.style.font=e.target.value; saveStyleChange();
 });
-$("#fontSelect").addEventListener("change",event=>{
+$("#fontSize").addEventListener("input",e=>{
   const d=currentDoc(); if(!d || d.deletedAt) return;
-  d.style.font=event.target.value;
-  saveStyleChange();
-});
-$("#fontSize").addEventListener("input",event=>{
-  const d=currentDoc(); if(!d || d.deletedAt) return;
-  d.style.fs=Math.max(10,Math.min(22,Number(event.target.value)||14));
-  $("#fontSizeValue").textContent=d.style.fs;
-  saveStyleChange();
+  d.style.fs=Math.max(11,Math.min(20,Number(e.target.value)||14));
+  $("#fontSizeValue").textContent=d.style.fs; saveStyleChange();
 });
 
-/* إعدادات العرض والطباعة */
 function applySettings(){
   document.documentElement.dataset.theme=S.settings.dark ? "dark" : "light";
-  document.body.classList.toggle("compact",Boolean(S.settings.compact));
   $("#darkBtn").setAttribute("aria-pressed",S.settings.dark ? "true" : "false");
-  $("#compactBtn").setAttribute("aria-pressed",S.settings.compact ? "true" : "false");
   $("#orientationSelect").value=S.settings.orientation;
   $("#pageStyle").textContent=`@page{size:A4 ${S.settings.orientation};margin:8mm}`;
 }
-$("#darkBtn").addEventListener("click",()=>{
-  S.settings.dark=!S.settings.dark; applySettings(); saveSettings();
-});
-$("#compactBtn").addEventListener("click",()=>{
-  S.settings.compact=!S.settings.compact; applySettings(); saveSettings();
-});
-$("#orientationSelect").addEventListener("change",event=>{
-  S.settings.orientation=event.target.value==="landscape" ? "landscape" : "portrait";
+$("#darkBtn").addEventListener("click",()=>{ S.settings.dark=!S.settings.dark; applySettings(); saveSettings(); });
+$("#orientationSelect").addEventListener("change",e=>{
+  S.settings.orientation=e.target.value==="landscape" ? "landscape" : "portrait";
   applySettings(); saveSettings();
 });
 
-/* اختصارات لوحة المفاتيح */
-document.addEventListener("keydown",event=>{
+document.addEventListener("keydown",e=>{
   if($("#appShell").hidden) return;
-  const modifier=event.ctrlKey || event.metaKey;
-  if(modifier && event.key.toLowerCase()==="k"){
-    event.preventDefault();$("#searchInput").focus();
-  }else if(modifier && event.key.toLowerCase()==="n"){
-    event.preventDefault();createNote(false);
-  }else if(modifier && event.key.toLowerCase()==="s"){
-    event.preventDefault();saveNow(currentDoc()?.id);showToast("تم حفظ المذكرات");
-  }else if(modifier && event.key.toLowerCase()==="p"){
-    event.preventDefault();printCurrent();
-  }else if(event.key==="Escape"){
-    if(!$("#aiModal").hidden) $("#aiModal").hidden=true;
-    else if(!$("#dbModal").hidden) $("#dbModal").hidden=true;
-    else if(document.body.classList.contains("show-doc")){
-      saveNow(); document.body.classList.remove("show-doc");
-    }
+  const mod=e.ctrlKey || e.metaKey;
+  if(mod && e.key.toLowerCase()==="s"){ e.preventDefault(); saveNow(currentDoc()?.id); showToast("تم حفظ المذكرة"); }
+  else if(mod && e.key.toLowerCase()==="p"){ e.preventDefault(); printCurrent(); }
+  else if(e.key==="Escape"){
+    if(!$("#lessonModal").hidden) $("#lessonModal").hidden=true;
+    else if(document.body.classList.contains("show-doc")){ saveNow(); document.body.classList.remove("show-doc"); }
   }
 });
 
-/* بدء التشغيل */
 (async function boot(){
   applySettings();
-  if(initSupabase()){
-    const { data } = await sbClient.auth.getSession();
-    if(data?.session?.user){
-      await enterAppSession(data.session.user,false);
-      return;
-    }
+  const { data } = await sbClient.auth.getSession();
+  if(data?.session?.user){
+    await enterAppSession(data.session.user);
   }
   window.addEventListener("pagehide",()=>saveNow());
 })();
